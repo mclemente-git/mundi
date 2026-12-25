@@ -23,7 +23,6 @@ const ic={
   puntos:'<svg viewBox="0 0 24 24"><g class="lleno"><circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/></g></svg>',
   cambio:'<svg viewBox="0 0 24 24"><path d="M20 8H5m4-4L5 8l4 4M4 16h15m-4-4 4 4-4 4"/></svg>',
   lupa:'<svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="7"/><path d="m16 16 5 5"/></svg>',
-  compartir:'<svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/></svg>',
   rejilla:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>',
   lista:'<svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   orden:'<svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg>',
@@ -42,9 +41,48 @@ const paises=[],hijos=new Map(),ciudadesDe=new Map();
 /* todas las banderas van en una imagen de 16 columnas, por orden alfabético de código */
 const nBandera=new Map();
 const bandera=c=>{const i=nBandera.get(c);return i===undefined?'':`<i class="fl" style="--x:${i%16};--y:${i>>4}"></i>`};
-/* regiones con bandera propia, en el orden de iconos/banderas-regiones.webp (8 columnas; si cambia el número de filas, también .flr en estilo.css) */
-const REGB='ES-AN ES-AR ES-AS ES-IB ES-CN ES-S ES-CM ES-CL ES-CT ES-CE ES-VC ES-EX ES-GA ES-RI ES-MD ES-ML ES-MC ES-NC ES-PV FR-IDF FR-CVL FR-BFC FR-NOR FR-HDF FR-GES FR-PDL FR-BRE FR-NAQ FR-OCC FR-ARA FR-PAC FR-20R NO-42 NO-11 NO-18 NO-15 NO-46 NO-03 NO-50 NO-34 NO-STFOLD NO-AKERSHUS NO-BUSKERUD NO-VESTFOLD NO-TELEMARK NO-TROMS NO-FINNMARK US-AK US-AL US-AR US-AZ US-CA US-CO US-CT US-DC US-DE US-FL US-GA US-HI US-IA US-ID US-IL US-IN US-KS US-KY US-LA US-MA US-MD US-ME US-MI US-MN US-MO US-MS US-MT US-NC US-ND US-NE US-NH US-NJ US-NM US-NV US-NY US-OH US-OK US-OR US-PA US-RI US-SC US-SD US-TN US-TX US-UT US-VA US-VT US-WA US-WI US-WV US-WY IT-21 IT-23 IT-25 IT-32 IT-34 IT-36 IT-42 IT-45 IT-52 IT-55 IT-57 IT-62 IT-65 IT-67 IT-72 IT-75 IT-77 IT-78 IT-82 IT-88 MD-AN MD-BA MD-BD MD-BR MD-BS MD-CA MD-CL MD-CM MD-CR MD-CS MD-CT MD-CU MD-DO MD-DR MD-DU MD-ED MD-FA MD-FL MD-GA MD-GL MD-HI MD-IA MD-LE MD-NI MD-OC MD-OR MD-RE MD-RI MD-SD MD-SI MD-SN MD-SO MD-ST MD-SV MD-TA MD-TE MD-UN'.split(' ');
-const banderaR=id=>{const i=REGB.indexOf(id);return i<0?'':`<i class="fl flr" style="--x:${i%8};--y:${i>>3}"></i>`};
+/* regiones con bandera propia: una lámina por país en iconos/regiones/, de 8 columnas y en este orden. Con * las cuadradas.
+   Al cambiar esta lista hay que repetir herramientas/banderas-regiones.cjs y subir BANDERAS en sw.js */
+const REGB={
+  ES:'AN AR AS IB CN S CM CL CT CE VC EX GA RI MD ML MC NC PV',
+  FR:'IDF CVL BFC NOR HDF GES PDL BRE NAQ OCC ARA PAC 20R',
+  NO:'42 11 18 15 46 03 50 34 STFOLD AKERSHUS BUSKERUD VESTFOLD TELEMARK TROMS FINNMARK',
+  US:'AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY',
+  IT:'21 23 25 32 34 36 42 45 52 55 57 62 65 67 72 75 77 78 82 88',
+  MD:'AN BA BD BR BS CA CL CM CR CS CT CU DO DR DU ED FA FL GA GL HI IA LE NI OC OR RE RI SD SI SN SO ST SV TA TE UN',
+  MX:'AGU BCN BCS CAM CHP CHH COA COL FEDERAL DUR GUA GRO HID JAL MEX MIC MOR NAY NLE OAX PUE QUE ROO SLP SIN SON TAB TAM TLA VER YUC ZAC',
+  AD:'06 02 05 04 03 08 07',
+  AL:'01 09 02 03 04 05 06 07 08 10 11 12',
+  AT:'1 2 3 4 5 6 7 8 9',
+  BA:'BRC SRP',
+  BE:'BRUSSELSHOOFDS VLG WALLONNEGEWEST',
+  BY:'HO VI HR BR MA MI HM',
+  CH:'AG* AR* AI* BL* BS* BE* FR* GE* GL* GR* JU* LU* NE* NW* OW* SH* SZ* SO* SG* TG* TI* UR* VS* VD* ZG* ZH*',
+  CZ:'10 20 31 32 41 42 51 52 53 63 64 71 80 72',
+  DE:'BW BY BE BB HB HH HE MV NI NW RP SL SN ST SH TH',
+  DK:'81 82 85 84 83',
+  EE:'74 PARNUMAAKOND 39 LAANEMAAKOND IDAVIRUMAAKOND 37 LAANEVIRUMAAKO TARTUMAAKOND VALGAMAAKOND 84 POLVAMAAKOND JARVAMAAKOND RAPLAMAAKOND VORUMAAKOND JOGEVAMAAKOND',
+  FI:'18 19* 04 15 06 08* 11 03 07 16* 10* 14* 05 13 12* 17 02* 09* 01',
+  GB:'NIR ENG SCT WLS',
+  GR:'MONTEATHOS',
+  HR:'14 16 12 10 11 03 07 20 06 05 02 21 01 04 18 08 09 13 15 17 19',
+  HU:'PE SZ HB BZ NO HE BE CS JN KE GS VA ZA VE BA SO TO BK FE BU',
+  LI:'09 08 03 10 02 06 04 07 01 05 11',
+  LT:'UT MR VL PN KU AL KL TE SA TA',
+  LV:'007 056 033 106 101 087 JEL REZ JUR VEN RIX LPX 112 050 088 097 099 026 041 062 016 067 002 042 058 077 015 059 094 022 113 011 080 091 073 047 DGV 052 068 089 054 111 102',
+  ME:'08 13 17 01 03 16 02 04 05 06 07 09 10 11 12 14 15 19 20 18 21 22 23',
+  NL:'GR DR UT FL OV NH GE ZH FR NB LI ZE',
+  PL:'SUBCARPATHIANV PODLASKIEVOIVO ODZVOIVODESHIP LOWERSILESIANV OPOLEVOIVODESH SWIETOKRZYSKIE MASOVIANVOIVOD GREATERPOLANDV LESSERPOLANDVO LUBUSZVOIVODES KUYAVIANPOMERA POMERANIANVOIV WESTPOMERANIAN LUBLINVOIVODES WARMIANMASURIA SILESIANVOIVOD',
+  PT:'30 20 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18',
+  RO:'AB AR AG BC BH BN BT BR BV BZ CL CS CJ CT CV DB DJ GL GR GJ HR HD IL IS IF MM MH B MS NT OT PH SJ SM SB SV TR TM TL VL VS VN',
+  RS:'00* 14 15 18 22',
+  RU:'ALT MO TUL KGN IN KHM KIR KO KOS KYA ZAB SVE VGG IRK PER PSK ROS RYA AD SAM KK TAM TA TOM NIZ KR ARK AST BEL BRY BU CE CHE CU TYU SE PNZ AMU KB KDA KRS LEN ME MOW MOS MUR NEN NGR NVS OMS ORL SPE SAK SA SAR SMO STA TY TVE UD KLU LIP MAG ULY VLA VLG YAR VOR YAN AL IVA YEV KL KAM KC KEM KHA CHU DA KGD ORE PRI BA',
+  SE:'Y* AC* Z* X* W* C* U* T* S* O* N* M* G* K* H* F* AB* E* D* BD* I*',
+  SK:'BL TA TC NI ZI BC PV KI',
+  SM:'01 06 02 03 04 05 08 07 09',
+  UA:'65 07 56 18 32 74 59 63 09 14 23 46 26 21 61 77 51 48 43 05 68 71 53 12 35 30 40'};
+const nReg=new Map(Object.entries(REGB).flatMap(([c,s])=>s.split(' ').map((k,i,a)=>[c+'-'+k.replace('*',''),{c,i,f:Math.ceil(a.length/8),q:k.endsWith('*')}])));
+const banderaR=id=>{const r=nReg.get(id);return r?`<i class="fl flr${r.q?' cuad':''}" style="background-image:url(iconos/regiones/${r.c}.webp);background-size:800% ${r.f*100}%;background-position:${r.i%8*100/7}% ${r.f>1?(r.i>>3)*100/(r.f-1):0}%"></i>`:''};
 const icono=l=>l.tipo==='p'?bandera(l.id):l.tipo==='r'?banderaR(l.id)||ic.regiones:ic.ciudades;
 const pais=l=>l.tipo==='p'?l:pais(lugares.get(l.padre));
 const lados=l=>l.tipo==='p'?CONT[l.cont]:l.tipo==='r'?pais(l).n:[lugares.get(l.padre).tipo==='r'&&lugares.get(l.padre).n,pais(l).n].filter(Boolean).join(', ');
@@ -89,7 +127,7 @@ function recalcular(){
     else{if(![1,2].includes(ef.get(id)))ef.set(id,1);sube(l,1)}
   }
 }
-const quiere=id=>ef.get(id)===3||!!marcas.get(id)?.q;
+const quiere=id=>ef.get(id)===3;
 const estuve=id=>ef.get(id)===1||ef.get(id)===2;
 
 async function salvar(cambios){
@@ -97,19 +135,13 @@ async function salvar(cambios){
   catch(e){console.error(e);avisar('No se ha podido guardar en este dispositivo.');return false}
 }
 function ponerMarca(id,e){
-  const a=marcas.get(id),q=e!==3&&a?.q?{q:1}:{};   // q: he estado y quiero volver
-  if(e)marcas.set(id,{e,t:a?.t||Date.now(),...q});else marcas.delete(id);
+  const a=marcas.get(id);
+  if(e)marcas.set(id,{e,t:a?.t||Date.now()});else marcas.delete(id);
   return['marca/'+id,marcas.get(id)];
 }
 const dentro=l=>[...marcas.keys()].filter(id=>{for(let p=lugares.get(id);p;p=p.padre&&lugares.get(p.padre))if(p.id===l.id)return true;return false});
 const viajesDe=l=>[...viajes.entries()].filter(([,v])=>v.l.some(id=>{for(let p=lugares.get(id);p;p=p.padre&&lugares.get(p.padre))if(p.id===l.id)return true;return false}));
 
-/* el corazón: en un sitio ya visitado significa «quiero volver» y no quita la visita */
-function querer(id){
-  if(!estuve(id))return marcar(id,3);
-  const a=marcas.get(id)||{e:ef.get(id),t:Date.now()},m={...a,q:1};if(a.q)delete m.q;
-  marcas.set(id,m);salvar([['marca/'+id,m]]);refrescar();
-}
 async function marcar(id,e){
   const l=lugares.get(id),antes=[];let cambios;
   if(ef.get(id)===e){ // quitar la marca quita también lo marcado dentro, y se puede deshacer
@@ -426,7 +458,7 @@ addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!hoja.hidden)cerrarHoja()}
 const color=s=>`--c:${aj['c'+s]};--t:${luz(aj['c'+s])}`;
 const botones=l=>{
   const s=ef.get(l.id)||0,v=s===1||s===2,q=quiere(l.id);
-  return`<button class="marca" data-marca="${l.id}" data-e="${v?s:0}" ${v?`style="${color(s)}"`:''} aria-pressed="${v}" aria-label="${esc(v?`Quitar ${l.n}`:`Marcar ${l.n} como visitado`)}"><span>${s===2?ic.casa:ic.bandera}</span></button><button class="quiero" data-quiero="${l.id}" aria-pressed="${q}" aria-label="${esc(`Quiero ir a ${l.n}`)}"><span>${ic.corazon}</span></button>`;
+  return`<button class="marca" data-marca="${l.id}" data-e="${v?s:0}" ${v?`style="${color(s)}"`:''} aria-pressed="${v}" aria-label="${esc(v?`Quitar ${l.n}`:`Marcar ${l.n} como visitado`)}"><span>${s===2?ic.casa:ic.bandera}</span></button><button class="quiero" data-quiero="${l.id}" ${v?'disabled':''} aria-pressed="${q}" aria-label="${esc(`Quiero ir a ${l.n}`)}"><span>${ic.corazon}</span></button>`;
 };
 const fila=(l,sub=lados(l),ico=bandera(pais(l).id))=>`<div class="fila"><button class="ir" data-ver="${l.id}"><span class="bandera">${ico}</span><span><b>${esc(l.n)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></button>${botones(l)}</div>`;
 const fechas=v=>v.d?(v.h&&v.h!==v.d?`${fecha(v.d)} – ${fecha(v.h)}`:fecha(v.d)):'Sin fecha';
@@ -440,7 +472,7 @@ document.addEventListener('click',ev=>{
   else if(b.dataset.ver){const enc=['dentro','resumen'].includes(pila.at(-1)?.clase);irA('mapa');verLugar(b.dataset.ver,enc)}
   else if(b.dataset.viaje)editarViaje(b.dataset.viaje);
   else if(b.dataset.marca){const id=b.dataset.marca;marcar(id,estuve(id)?ef.get(id):1)}
-  else if(b.dataset.quiero)querer(b.dataset.quiero);
+  else if(b.dataset.quiero)marcar(b.dataset.quiero,3);
 });
 
 const contiene=l=>{ // regiones y ciudades de dentro
@@ -467,12 +499,12 @@ function verLugar(id,apilar=false,toque){
   abrir(f,{limpia:!apilar,clase:'resumen',sel:id});volar(l,toque);
 }
 function verOpciones(l){
-  abrir(()=>{const s=ef.get(l.id),q=quiere(l.id),puesto=k=>k===3?q:s===k;return{titulo:'',flota:'',
+  abrir(()=>{const s=ef.get(l.id);return{titulo:'',flota:'',
     html:`<div class="cabeza"><span class="bandera">${icono(l)}</span><div><h2>${esc(l.n)}</h2>${l.tipo==='p'?'':`<p class="sub">${esc(lados(l))}</p>`}</div></div>
-      <div class="opciones">${[1,3,2].map(k=>`<button class="blanco" data-k="${k}" aria-pressed="${!!puesto(k)}" style="${color(k)}">${k===1?ic.bandera:k===2?ic.casa:ic.corazon}${k===3&&estuve(l.id)?'Quiero volver':k===2?'He vivido aquí':ESTADO[k]}</button>`).join('')}</div>
+      <div class="opciones">${(estuve(l.id)?[1,2]:[1,3,2]).map(k=>`<button class="blanco" data-k="${k}" aria-pressed="${s===k}" style="${color(k)}">${k===1?ic.bandera:k===2?ic.casa:ic.corazon}${k===2?'He vivido aquí':ESTADO[k]}</button>`).join('')}</div>
       ${s?'<button class="claro" id="quita">Desmarcar</button>':''}`,
     al(e){
-      e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(k===3)querer(l.id);else if(ef.get(l.id)!==k)marcar(l.id,k);atras()});
+      e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(ef.get(l.id)!==k)marcar(l.id,k);atras()});
       const x=e.querySelector('#quita');if(x)x.onclick=()=>{marcar(l.id,ef.get(l.id));atras()};
     }}},{sel:l.id,clase:'resumen'});
 }
@@ -675,14 +707,14 @@ function verPasaporte(entra=false){
     cuerpo=Object.keys(CONT).map(k=>{const v=m.filter(p=>p.cont===k);return v.length?seccion(k,v,`${v.length}/${base.filter(p=>p.cont===k).length}`,v.map(p=>uno(p,sub(p),ef.get(p.id)===2?`<i class="hogar">${ic.casa}</i>`:'')).join('')):''}).join('')||'<p class="vacio">Toca un país en el mapa o usa el botón + para empezar.</p>';
   }
   const pes=[['visto','Visitados',ic.bandera],['quiero','Quiero ir',ic.corazon],['viajes','Viajes',ic.viaje]],i=pes.findIndex(p=>p[0]===pPestana);
-  caja.innerHTML=`<div class="arriba-p"><header><h1>Pasaporte</h1><button class="compartir" id="comparte">${ic.compartir}Compartir</button><button class="ajustes" id="copia" aria-label="Ajustes y copia de seguridad">${ic.ajustes}</button></header>
+  caja.innerHTML=`<div class="arriba-p"><header><h1>Pasaporte</h1><button class="ajustes" id="copia" aria-label="Ajustes y copia de seguridad">${ic.ajustes}</button></header>
     <div class="mini${entra?' entra':''}"></div><div class="cifras">${cifras().map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>
     <div class="panel${entra?' entra':''}"><div class="tira"><div class="tres-p" style="--i:${i}" role="tablist"><i></i>${pes.map(([k,n,c])=>`<button role="tab" data-pp="${k}" aria-selected="${k===pPestana}">${c}${n}</button>`).join('')}</div></div>
     ${pPestana==='viajes'?'':`<div class="barra-p"><button id="p-solo">${ic.orden}${SOLO[aj.solo]} <b>${cuantos}</b></button><button id="p-modo" aria-label="${rej?'Ver en lista':'Ver en cuadrícula'}">${ic[rej?'lista':'rejilla']}</button></div>`}
     ${cuerpo}</div>`;
   if(mundoTopo?.pts){const c=mapaMini(Math.min(560,innerWidth)-24,Math.min(3,devicePixelRatio||1));caja.querySelector('.mini').append(c)}
   caja.querySelector('.cifras').scrollLeft=cx;caja.scrollTop=cy;
-  $('#copia').onclick=verAjustes;$('#comparte').onclick=compartir;
+  $('#copia').onclick=verAjustes;
   const v=$('#p-viaje');if(v)v.onclick=()=>{pila=[];editarViaje(null)};
   caja.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{
     if(pPestana===b.dataset.pp)return;pPestana=b.dataset.pp;
@@ -693,16 +725,6 @@ function verPasaporte(entra=false){
   const so=$('#p-solo');if(so)so.onclick=()=>{const k=Object.keys(SOLO);cambiar({solo:k[(k.indexOf(aj.solo)+1)%3]})};
   const mo=$('#p-modo');if(mo)mo.onclick=()=>cambiar({lista:rej?'lista':'rejilla'});
 }
-/* imagen con el mapa y las cifras para mandarla a alguien */
-async function compartir(){
-  const c=document.createElement('canvas');c.width=1080;c.height=1080;const x=c.getContext('2d'),T=TEMAS[aj.tema];
-  x.fillStyle=T.espacio;x.fillRect(0,0,1080,1080);x.fillStyle='#fff';x.font='700 60px Figtree';x.fillText('Mis viajes',60,118);
-  const m=mapaMini(480,2),h=960*m.height/m.width;x.drawImage(m,60,170,960,h);
-  cifras().slice(0,5).forEach(([a,b],i)=>{const X=60+[0,235,430,650,850][i];x.font='700 48px Figtree';x.fillText(a,X,950);x.font='500 27px Figtree';x.fillText(b,X,992)});
-  const f=new File([await new Promise(ok=>c.toBlob(ok,'image/png'))],'mis-viajes.png',{type:'image/png'});
-  if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
-  const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
-}
 function verAjustes(){
   abrir(()=>({titulo:'Ajustes',html:`<button class="boton" id="a-tema">${ic.tema}Tema y colores</button>
     <div class="sec"><h3>Copia de seguridad</h3><p class="sub">Tus viajes se guardan solo en este dispositivo. Descarga una copia de vez en cuando.</p><button class="boton pri" id="a-baja">Descargar copia</button><label class="boton">Restaurar una copia<input class="oculto" type="file" id="a-sube" accept="application/json,.json"></label></div>
@@ -712,7 +734,7 @@ function verAjustes(){
 async function descargar(){
   const t=JSON.stringify({app:'mundi',version:1,fecha:new Date().toISOString(),marcas:Object.fromEntries(marcas),viajes:Object.fromEntries(viajes),ajustes:aj},null,1);
   const f=new File([t],`mundi-${hoy()}.json`,{type:'application/json'});
-  /* en el móvil, el menú Compartir permite guardarla en Archivos */
+  /* en el móvil, el menú del sistema permite guardarla en Archivos */
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){
     try{return await navigator.share({files:[f]})}catch(x){if(x.name==='AbortError')return}
   }

@@ -13,12 +13,11 @@ await ir('polonia','PL');await S(1);await p.click('.hoja [data-opciones]');await
 await p.touchscreen.tap(215,300);await S(4);await p.click('.cerrar');
 }else if(process.argv[2]=='b'){
 await ir('españa','ES');await p.click('.flota [data-dentro]');await S(5);await p.click('[data-p=regiones]');await S(6);
-await p.click('.pagina [data-marca="ES-GA"]');await p.click('.pagina [data-quiero="ES-MD"]');await S(7,900);
+await p.click('.pagina [data-marca="ES-GA"]');await p.click('.pagina [data-quiero="ES-EX"]');await S(7,900);
 await p.evaluate(()=>{const h=document.querySelector('.asa').getBoundingClientRect(),o=(t,y)=>document.querySelector('.asa').dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:1,clientX:200,clientY:y}));HTMLElement.prototype.setPointerCapture=()=>{};o('pointerdown',h.y+5);o('pointermove',h.y-200);o('pointerup',h.y-200)});await S(8,900);
 await p.click('#a-mundo');await S(9);
 }else{
 await p.click('#zona');await S(10,800);await p.click('[data-v=regiones]');await p.waitForTimeout(700);await p.click('#tab-pasaporte');await S(11,1200);
 await p.evaluate(()=>document.querySelector('#vista-pasaporte').scrollTop=620);await S(12,400);await p.click('#p-modo',{force:true}).catch(()=>console.log('modo'));await S(13,400);await p.click('[data-pp=quiero]');await S(14,500);await p.click('[data-pp=viajes]');await S(15,500);
-const[d]=await Promise.all([p.waitForEvent('download'),p.click('#comparte')]);await d.saveAs('/tmp/share.png');
 }
 await b.close()})().catch(e=>{console.log('FALLO',e.message.slice(0,500));process.exit(1)})

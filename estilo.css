@@ -81,7 +81,8 @@ nav button[aria-current]{color:#fff}nav svg{width:26px;height:26px}.hueco{stroke
 #mas,#zona{transition:opacity .22s,transform .3s cubic-bezier(.2,.9,.25,1)}
 .con-hoja :is(#mas,#zona){opacity:0;pointer-events:none;transform:translateY(26px)}
 .fl{display:block;width:1.34em;height:1em;border-radius:.13em;background:url(iconos/banderas.webp) calc(var(--x)*100%/15) calc(var(--y)*100%/15)/1600% 1600%;box-shadow:0 0 0 .5px #0003}
-.flr{background-image:url(iconos/banderas-regiones.webp);background-position:calc(var(--x)*100%/7) calc(var(--y)*100%/19);background-size:800% 2000%}
+.flr.cuad{width:1em;margin:0 .17em}
+.quiero:disabled{visibility:hidden}
 .nueva .cabeza .fl,.entra .fl{animation:aparece .45s .12s both}
 .cuerpo{overflow-y:auto;overscroll-behavior:contain;padding:6px 18px calc(24px + env(safe-area-inset-bottom,0px));display:grid;gap:18px;align-content:start;flex:1}
 .cabeza{display:flex;align-items:center;gap:13px;min-height:44px;touch-action:none}.cabeza>div{flex:1}.cabeza .bandera{font-size:29px;line-height:1}.cabeza .bandera svg{width:28px;height:28px;display:block}
@@ -150,7 +151,6 @@ details summary::-webkit-details-marker{display:none}summary span{color:var(--gr
 .arriba-p header{display:flex;align-items:center;gap:10px;padding:0 6px}
 h1{font-size:26px;font-weight:800;line-height:1.1;flex:1}
 .ajustes{width:44px;height:44px;border-radius:50%;background:#ffffff1a;display:grid;place-items:center}.ajustes svg{width:21px;height:21px}
-.compartir{min-height:44px;border-radius:22px;background:#ffffff1a;padding:0 16px 0 12px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:6px}.compartir svg{width:19px;height:19px}
 .mini{margin-top:12px;aspect-ratio:1.5}.mini canvas{width:100%;display:block}.mini.entra{animation:aparece .8s .1s both}
 .cifras{display:flex;overflow-x:auto;scrollbar-width:none;margin:8px -12px 0;padding:0 4px}.cifras::-webkit-scrollbar{display:none}
 .cifras div{flex:none;padding:2px 16px;text-align:center;border-left:1px solid #ffffff26}.cifras div:first-child{border:0}
