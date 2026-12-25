@@ -1,0 +1,20 @@
+const{chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:375,height:667},hasTouch:true,isMobile:true,acceptDownloads:true,geolocation:{latitude:41.39,longitude:2.17},permissions:['geolocation']});const p=await c.newPage();p.setDefaultTimeout(8000);
+p.on('pageerror',e=>console.log('PE',e.message));p.on('console',m=>m.type()=='error'&&console.log('CE',m.text().slice(0,200)));
+const li=()=>p.waitForFunction(()=>document.querySelector('#cargando').hidden,null,{timeout:40000});
+const T=s=>p.textContent(s);const w=n=>p.waitForTimeout(n);
+await p.goto('http://localhost:8123/');await li();
+await p.click('#mas');await p.click('summary >> nth=0');await w(200);console.log('Europa abierta',await p.locator('details[data-c=E] .fila').count());
+await p.click('[data-marca="PT"]');await p.fill('#busca','cordoba');console.log('busca',(await p.locator('#res b').allTextContents()).slice(0,4));
+await p.click('#viaje-nuevo');await p.click('#v-ok');console.log('sin lugar:',await T('[role=alert]'));
+await p.fill('#v-n','Italia');await p.fill('#v-d','2026-05-01');await p.fill('#v-h','2026-05-05');await p.click('#v-mas');await p.fill('#busca','toscana');await p.click('.ir[data-elige]');console.log('nombre conservado',await p.inputValue('#v-n'));await p.click('#v-ok');await w(300);
+await p.keyboard.press('Escape');await p.click('#tab-pasaporte');console.log('pasaporte',await T('.grande'),await T('.cifras'));
+await p.click('[data-viaje]');await p.screenshot({path:'/tmp/20.png'});await p.click('.cerrar');
+await p.click('[data-ver=IT]');await w(1200);await p.click('[data-estado="1"]');console.log('quitar con viaje:',await T('#aviso'));
+await p.click('.cerrar');await p.click('#ubicar');await w(4000);console.log('ubicación',await p.getAttribute('#hoja','aria-label'));await p.screenshot({path:'/tmp/21.png'});
+await p.click('.cerrar');await p.click('#tab-pasaporte');await p.click('#copia');await p.evaluate(()=>{navigator.canShare=undefined});
+const[d]=await Promise.all([p.waitForEvent('download'),p.click('#a-baja')]);await d.saveAs('/tmp/copia.json');await p.screenshot({path:'/tmp/22.png'});
+const c2=await b.newContext({viewport:{width:375,height:667}});const q=await c2.newPage();q.on('pageerror',e=>console.log('PE2',e.message));await q.goto('http://localhost:8123/');await q.waitForFunction(()=>document.querySelector('#cargando').hidden,null,{timeout:40000});
+await q.click('#tab-pasaporte');await q.click('#copia');await q.setInputFiles('#a-sube','/tmp/copia.json');await q.waitForTimeout(800);console.log('restaurar',await q.textContent('#aviso'),await q.textContent('.grande strong'));
+await q.reload();await q.waitForFunction(()=>document.querySelector('#cargando').hidden,null,{timeout:40000});await q.click('#tab-pasaporte');console.log('tras recargar',await q.textContent('.grande strong'));
+await b.close()})()
