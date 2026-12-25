@@ -42,8 +42,8 @@ const paises=[],hijos=new Map(),ciudadesDe=new Map();
 /* todas las banderas van en una imagen de 16 columnas, por orden alfabético de código */
 const nBandera=new Map();
 const bandera=c=>{const i=nBandera.get(c);return i===undefined?'':`<i class="fl" style="--x:${i%16};--y:${i>>4}"></i>`};
-/* regiones con bandera propia, en el orden de iconos/banderas-regiones.webp (8 columnas) */
-const REGB='ES-AN ES-AR ES-AS ES-IB ES-CN ES-S ES-CM ES-CL ES-CT ES-CE ES-VC ES-EX ES-GA ES-RI ES-MD ES-ML ES-MC ES-NC ES-PV FR-IDF FR-CVL FR-BFC FR-NOR FR-HDF FR-GES FR-PDL FR-BRE FR-NAQ FR-OCC FR-ARA FR-PAC FR-20R NO-42 NO-11 NO-18 NO-15 NO-46 NO-03 NO-50 NO-34 NO-STFOLD NO-AKERSHUS NO-BUSKERUD NO-VESTFOLD NO-TELEMARK NO-TROMS NO-FINNMARK'.split(' ');
+/* regiones con bandera propia, en el orden de iconos/banderas-regiones.webp (8 columnas; si cambia el número de filas, también .flr en estilo.css) */
+const REGB='ES-AN ES-AR ES-AS ES-IB ES-CN ES-S ES-CM ES-CL ES-CT ES-CE ES-VC ES-EX ES-GA ES-RI ES-MD ES-ML ES-MC ES-NC ES-PV FR-IDF FR-CVL FR-BFC FR-NOR FR-HDF FR-GES FR-PDL FR-BRE FR-NAQ FR-OCC FR-ARA FR-PAC FR-20R NO-42 NO-11 NO-18 NO-15 NO-46 NO-03 NO-50 NO-34 NO-STFOLD NO-AKERSHUS NO-BUSKERUD NO-VESTFOLD NO-TELEMARK NO-TROMS NO-FINNMARK US-AK US-AL US-AR US-AZ US-CA US-CO US-CT US-DC US-DE US-FL US-GA US-HI US-IA US-ID US-IL US-IN US-KS US-KY US-LA US-MA US-MD US-ME US-MI US-MN US-MO US-MS US-MT US-NC US-ND US-NE US-NH US-NJ US-NM US-NV US-NY US-OH US-OK US-OR US-PA US-RI US-SC US-SD US-TN US-TX US-UT US-VA US-VT US-WA US-WI US-WV US-WY IT-21 IT-23 IT-25 IT-32 IT-34 IT-36 IT-42 IT-45 IT-52 IT-55 IT-57 IT-62 IT-65 IT-67 IT-72 IT-75 IT-77 IT-78 IT-82 IT-88 MD-AN MD-BA MD-BD MD-BR MD-BS MD-CA MD-CL MD-CM MD-CR MD-CS MD-CT MD-CU MD-DO MD-DR MD-DU MD-ED MD-FA MD-FL MD-GA MD-GL MD-HI MD-IA MD-LE MD-NI MD-OC MD-OR MD-RE MD-RI MD-SD MD-SI MD-SN MD-SO MD-ST MD-SV MD-TA MD-TE MD-UN'.split(' ');
 const banderaR=id=>{const i=REGB.indexOf(id);return i<0?'':`<i class="fl flr" style="--x:${i%8};--y:${i>>3}"></i>`};
 const icono=l=>l.tipo==='p'?bandera(l.id):l.tipo==='r'?banderaR(l.id)||ic.regiones:ic.ciudades;
 const pais=l=>l.tipo==='p'?l:pais(lugares.get(l.padre));
@@ -320,17 +320,6 @@ async function destello(l){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{mapa.setPaintProperty('luz','fill-opacity-transition',{duration:650});mapa.setPaintProperty('luz','fill-opacity',0)}));
   setTimeout(()=>{if(n!==turnoLuz)return;s.setData(NADA);mapa.setLayoutProperty('luz','visibility','none')},900);
 }
-/* región que contiene un punto, sin depender de lo que esté dibujado */
-function regionEn(x,y){
-  for(const r of[...hijos.values()].flat()){
-    const g=formas.get(r.id)?.geometry;if(!g)continue;
-    for(const pol of g.type==='Polygon'?[g.coordinates]:g.coordinates){
-      let d=false;
-      for(const an of pol)for(let i=0,j=an.length-1;i<an.length;j=i++){const[a,b]=an[i],[c,e]=an[j];if(b>y!==e>y&&x<(c-a)*(y-b)/(e-b)+a)d=!d}
-      if(d)return r.id;
-    }
-  }
-}
 function tocar(ev){
   const{x,y}=ev.point,caja=d=>[[x-d,y-d],[x+d,y+d]],v=aj.vista;
   const cerca=(capas,d)=>{ // el punto más próximo al dedo
@@ -443,29 +432,31 @@ function verLugar(id,apilar=false,toque){
   const l=lugares.get(id);if(!l)return;
   if(l.tipo==='p'&&aj.vista!=='mundo'&&!apilar)return verDentro(id,toque);
   const f=()=>{
-    const s=ef.get(id)||0,vs=viajesDe(l),{h,cs}=contiene(l),todo=[...h,...cs],n=h.filter(r=>estuve(r.id)).length,m=cs.filter(c=>estuve(c.id)).length;
+    const s=ef.get(id)||0,vs=viajesDe(l),{h,cs}=contiene(l),todo=[...h,...cs],n=h.filter(r=>estuve(r.id)).length;
     const grande=k=>`<button class="grande-b" data-opciones style="${color(k)}">${k===1?ic.bandera:k===2?ic.casa:ic.corazon}${k===2?'He vivido aquí':ESTADO[k]}<span>${ic.puntos}</span></button>`;
     return{flota:l.tipo==='p'&&todo.length?`<button data-dentro>${ic.cambio}Lugares</button>`:'',
       html:`<div class="cabeza"><span class="bandera">${icono(l)}</span><div><h2>${esc(l.n)}</h2>${l.tipo==='p'?l.sob?'':'<p class="sub">Territorio</p>':`<button class="enlace" data-ver="${l.padre}">${esc(lados(l))}</button>`}</div><button class="casa" aria-pressed="${s===2}" style="${color(2)}" aria-label="He vivido aquí">${ic.casa}</button></div>
       ${s?grande(s):`<div class="par"><button class="blanco" data-pon="1">${ic.bandera}He estado</button><button class="blanco" data-pon="3">${ic.corazon}Quiero ir</button></div>`}
-      <div class="par"><button class="claro" id="ver-viajes">${ic.viaje}${vs.length?plural(vs.length,'viaje','viajes'):'Añadir viaje'}</button>${l.tipo==='p'&&todo.length?`<button class="claro" data-dentro>${ic[h.length?'regiones':'ciudades']}${h.length?`${n} de ${plural(h.length,'región','regiones')}`:`${m} de ${plural(cs.length,'ciudad','ciudades')}`}</button>`:cs.length?`<button class="claro" id="ver-ciudades">${ic.ciudades}${m} de ${plural(cs.length,'ciudad','ciudades')}</button>`:''}</div>`,
+      <div class="par"><button class="claro" id="ver-viajes">${ic.viaje}${vs.length?plural(vs.length,'viaje','viajes'):'Añadir viaje'}</button>${h.length?`<button class="claro" data-dentro>${ic.regiones}${n} de ${plural(h.length,'región','regiones')}</button>`:''}</div>`,
       al(e){
         e.querySelectorAll('[data-pon]').forEach(b=>b.onclick=()=>marcar(id,+b.dataset.pon));
         e.querySelector('.casa').onclick=()=>marcar(id,2);
         const o=e.querySelector('[data-opciones]');if(o)o.onclick=()=>verOpciones(l);
         e.querySelectorAll('[data-dentro]').forEach(b=>b.onclick=()=>verDentro(id));
         e.querySelector('#ver-viajes').onclick=()=>vs.length?verViajes(l):editarViaje(null,[id]);
-        const c=e.querySelector('#ver-ciudades');if(c)c.onclick=()=>anadir({dentro:id});
       }};
   };
   abrir(f,{limpia:!apilar,clase:'resumen',sel:id});volar(l,toque);
 }
 function verOpciones(l){
-  abrir(()=>{const s=ef.get(l.id),q=quiere(l.id);return{titulo:l.n,html:`<div>${[1,2,3].map(k=>`<button class="opcion" data-k="${k}"><span class="punto" style="${color(k)}">${k===1?ic.bandera:k===2?ic.casa:ic.corazon}</span>${k===3&&estuve(l.id)?'Quiero volver':ESTADO[k]}<span class="si">${(k===3?q:s===k)?ic.ok:''}</span></button>`).join('')}</div>${s?`<button class="boton peligro" id="quita">Quitar la marca</button>`:''}`,
+  abrir(()=>{const s=ef.get(l.id),q=quiere(l.id),puesto=k=>k===3?q:s===k;return{titulo:'',flota:'',
+    html:`<div class="cabeza"><span class="bandera">${icono(l)}</span><div><h2>${esc(l.n)}</h2>${l.tipo==='p'?'':`<p class="sub">${esc(lados(l))}</p>`}</div></div>
+      <div class="opciones">${[1,3,2].map(k=>`<button class="blanco" data-k="${k}" aria-pressed="${!!puesto(k)}" style="${color(k)}">${k===1?ic.bandera:k===2?ic.casa:ic.corazon}${k===3&&estuve(l.id)?'Quiero volver':k===2?'He vivido aquí':ESTADO[k]}</button>`).join('')}</div>
+      ${s?'<button class="claro" id="quita">Desmarcar</button>':''}`,
     al(e){
       e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(k===3)querer(l.id);else if(ef.get(l.id)!==k)marcar(l.id,k);atras()});
       const x=e.querySelector('#quita');if(x)x.onclick=()=>{marcar(l.id,ef.get(l.id));atras()};
-    }}},{sel:l.id});
+    }}},{sel:l.id,clase:'resumen'});
 }
 function verViajes(l){
   abrir(()=>({titulo:`Viajes: ${l.n}`,html:`<div class="lista">${viajesDe(l).sort(porFecha).map(filaViaje).join('')}</div><button class="boton pri" id="nuevo-viaje">${ic.mas}Añadir viaje</button>`,
@@ -739,18 +730,6 @@ function irA(v){
 $('#vista-pasaporte').addEventListener('scroll',ev=>{const c=ev.currentTarget,p=c.querySelector('.panel');if(p)c.classList.toggle('tapado',c.scrollTop>=p.offsetTop-40)},{passive:true});
 $('#tab-mapa').onclick=()=>irA('mapa');$('#tab-pasaporte').onclick=()=>irA('pasaporte');
 $('#mas').onclick=()=>anadir();$('#zona').onclick=verVista;
-$('#ubicar').onclick=()=>{
-  if(!navigator.geolocation)return avisar('Este dispositivo no ofrece la ubicación.');
-  avisar('Buscando tu ubicación…');
-  navigator.geolocation.getCurrentPosition(({coords:c})=>{
-    $('#aviso').hidden=true;
-    mapa.easeTo({center:[c.longitude,c.latitude],zoom:6,duration:1200});
-    mapa.once('idle',()=>{
-      const p=mapa.project([c.longitude,c.latitude]),q=k=>mapa.queryRenderedFeatures(p,{layers:[k]})[0]?.properties.id,id=regionEn(c.longitude,c.latitude)||q('p');
-      if(id)verLugar(id);
-    });
-  },()=>avisar('No se ha podido obtener tu ubicación. Revisa el permiso en Ajustes.'),{timeout:12000,maximumAge:3e5});
-};
 function estrellas(){
   const c=$('#estrellas'),k=Math.min(3,devicePixelRatio||1),w=c.width=innerWidth*k,h=c.height=innerHeight*k,x=c.getContext('2d');let s=7;
   const az=()=>(s=s*16807%2147483647)/2147483647;

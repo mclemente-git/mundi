@@ -1,5 +1,5 @@
-// Junta las banderas de las regiones de España, Francia y Noruega en iconos/banderas-regiones.webp, en el orden de REGB (app.js).
-// Uso: node banderas-regiones.cjs <carpeta con <código>.svg|png de amckenna41/iso3166-flags> <carpeta norway de KGeography 19.08>
+// Junta las banderas de regiones en iconos/banderas-regiones.webp, en el orden de REGB (app.js).
+// Uso: node banderas-regiones.cjs <carpeta con <código>.svg|png|jpg de amckenna41/iso3166-flags> <carpeta norway de KGeography 19.08>
 const{chromium}=require('playwright'),fs=require('fs'),path=require('path');
 (async()=>{
   const raiz=path.join(__dirname,'..'),[,,A,K]=process.argv;
@@ -8,12 +8,13 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path');
   /* escudos sin bandera en la colección */
   const esc={'NO-BUSKERUD':['buskerud',1],'NO-VESTFOLD':['vestfold',1],'NO-TELEMARK':['telemark',1],'NO-FINNMARK':['finnmark',1]};
   const svg={'NO-AKERSHUS':'<rect width="88" height="66" fill="#0a85cf"/><path fill="#fff" d="M0 66V50h12V40h11V30h10V20h22v10h10v10h11v10h12v16z"/>',
+    'MD-SN':'<rect width="88" height="66" fill="#de0000"/><rect y="24.75" width="88" height="16.5" fill="#009a00"/>', // Transnistria: la colección trae la de Moldavia
     'NO-STFOLD':'<rect width="88" height="66" fill="#e30613"/><g fill="#ffdd00"><path d="M0 8 0 24 62 66 88 66z"/><path d="M12 0h14l62 46v14z" /><path d="M46 0h14l28 20v11z"/></g>'};
   const src=ids.map(i=>{
     if(svg[i])return{s:'data:image/svg+xml;base64,'+Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 66" width="88" height="66">${svg[i]}</svg>`).toString('base64')};
     if(esc[i])return{s:'data:image/png;base64,'+fs.readFileSync(`${K}/${esc[i][0]}.png`).toString('base64'),campo:esc[i][1]};
-    const f=['svg','png'].map(e=>`${A}/${otro[i]||i}.${e}`).find(f=>fs.existsSync(f));if(!f)throw Error('falta '+i);
-    return{s:`data:image/${f.endsWith('svg')?'svg+xml':'png'};base64,`+fs.readFileSync(f).toString('base64'),cuad:i==='NO-18'?'#ffdd00':i==='NO-50'?'#fff':''};
+    const f=['svg','png','jpg'].map(e=>`${A}/${otro[i]||i}.${e}`).find(f=>fs.existsSync(f));if(!f)throw Error('falta '+i);
+    return{s:`data:image/${{svg:'svg+xml',png:'png',jpg:'jpeg'}[f.slice(-3)]};base64,`+fs.readFileSync(f).toString('base64'),cuad:i==='NO-18'?'#ffdd00':i==='NO-50'?'#fff':''};
   });
   const b=await chromium.launch(),p=await b.newPage();
   const u=await p.evaluate(async src=>{
