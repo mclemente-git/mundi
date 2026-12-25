@@ -113,10 +113,10 @@ let ef=new Map(),conHijos=new Set();   // estado que se ve de cada lugar, contan
 
 function recalcular(){
   ef=new Map();conHijos=new Set();const h=hoy();
-  const sube=(l,e)=>{ // haber estado en una ciudad cuenta para su región y su país
+  const sube=(l,e)=>{ // haber estado o vivido en un sitio cuenta también para su región y su país
     for(let p=l.padre&&lugares.get(l.padre);p;p=p.padre&&lugares.get(p.padre)){
       if(p.tipo==='p')conHijos.add(p.id);
-      if(e!==3&&![1,2].includes(ef.get(p.id)))ef.set(p.id,1);
+      if(e===2||e===1&&!estuve(p.id))ef.set(p.id,e);
     }
   };
   for(const[id,m]of marcas)if(lugares.has(id))ef.set(id,m.e);
@@ -155,7 +155,10 @@ async function marcar(id,e){
     }else if(ids.length>1)avisar(`Quitado ${l.n} y ${plural(ids.length-1,'lugar','lugares')} de dentro.`,()=>{ // solo avisa si se lleva más marcas por delante
       const c=antes.map(([x,m])=>{marcas.set(x,m);return['marca/'+x,m]});recalcular();salvar(c);refrescar();
     });
-  }else{cambios=[ponerMarca(id,e)];recalcular()}
+  }else{
+    cambios=[ponerMarca(id,e)];recalcular();
+    if(e===1&&ef.get(id)===2){const x=dentro(l).find(x=>marcas.get(x).e===2);avisar(`Sigue como «He vivido aquí» por ${lugares.get(x).n}.`)}
+  }
   if(cambios.length)salvar(cambios);
   refrescar();destello(l);
 }
