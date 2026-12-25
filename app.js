@@ -354,7 +354,7 @@ function atras(){pila.pop();dibujarHoja(true)}
   hoja.addEventListener('pointerdown',ev=>{if(ev.target.closest('.asa,.cabeza')&&!ev.target.closest('button')){y0=ev.clientY;d=0;h0=hoja.offsetHeight;hoja.setPointerCapture(ev.pointerId);hoja.classList.add('arrastra')}});
   hoja.addEventListener('pointermove',ev=>{
     if(y0===null)return;d=ev.clientY-y0;const t=pila.at(-1);
-    if(t?.crece&&(d<0||t.alta))hoja.style.height=Math.min(innerHeight-70,h0-d)+'px';else hoja.style.transform=`translateY(${d>0?d:d/6}px)`;
+    if(t?.crece&&(d<0||t.alta))hoja.style.height=Math.min(document.body.clientHeight-70,h0-d)+'px';else hoja.style.transform=`translateY(${d>0?d:d/6}px)`;
   });
   const fin=()=>{
     if(y0===null)return;y0=null;hoja.classList.remove('arrastra');const t=pila.at(-1);
@@ -718,6 +718,14 @@ async function leerDatos(){
 }
 const instalada=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
 document.documentElement.classList.toggle('app',!!instalada);
+/* iOS abre la app instalada una barra de estado más corta que la pantalla y deja un hueco bajo el menú (WebKit 317153):
+   se alarga justo lo que falta, y nada cuando iOS ya da la altura completa */
+function ajustarAlto(){
+  const alta=innerHeight>innerWidth,pantalla=alta?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+  const falta=navigator.standalone?Math.max(0,Math.min(pantalla-innerHeight,$('#techo').offsetHeight)):0;
+  document.documentElement.style.setProperty('--falta',falta+'px');
+}
+ajustarAlto();for(const e of['resize','pageshow','orientationchange'])addEventListener(e,ajustarAlto);
 estrellas();addEventListener('resize',estrellas);
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 {
