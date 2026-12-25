@@ -13,4 +13,4 @@ Lo que se marca se guarda solo en el dispositivo (IndexedDB). Este repositorio n
 
 - Límites: [geoBoundaries](https://www.geoboundaries.org) (CC BY 4.0) y [Natural Earth](https://www.naturalearthdata.com) (dominio público), puestos al día con la lista de divisiones de primer nivel de Wikipedia.
 - Nombres en español: Unicode CLDR y Natural Earth.
-- Mapa: [MapLibre GL JS](https://maplibre.org) (BSD de 3 cláusulas). Letra: Figtree (OFL).
+- Mapa: [MapLibre GL JS](https://maplibre.org) (BSD de 3 cláusulas). Letra: Figtree (OFL). Banderas: [flag-icons](https://github.com/lipis/flag-icons) (MIT), reunidas con `herramientas/banderas.cjs`.
