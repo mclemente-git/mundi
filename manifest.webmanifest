@@ -7,11 +7,11 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#cb4263",
+  "background_color": "#1b0548",
   "theme_color": "#1b0548",
   "icons": [
-    {"src": "iconos/mapa-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "iconos/mapa-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "iconos/mapa-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "iconos/mapa-azul-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "iconos/mapa-azul-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "iconos/mapa-azul-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

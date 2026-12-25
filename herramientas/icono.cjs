@@ -1,7 +1,7 @@
 // Dibuja el logo «El mapa plegado» (elegido por el usuario el 25-12-2026): iconos de la app, láminas de la pantalla de inicio
 // y las animaciones con las que se despliega (se imprimen para pegarlas en estilo.css). Uso: node icono.cjs
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright'),raiz=path.join(__dirname,'..');
-const FONDO=['#e8647f','#cb4263'],CARA=[['#ffffff','#5b2bf5',1],['#e9dff5','#1b0548',.82]],H=470;
+const FONDO=['#23157a','#1b0548'],CARA=[['#ffffff','#5b2bf5',1],['#e9dff5','#1b0548',.82]],H=470;
 const t=JSON.parse(fs.readFileSync(raiz+'/datos/mundo.json')),{scale:[a,b],translate:[c,d]}=t.transform;
 const arcs=t.arcs.map(q=>{let x=0,y=0;return q.map(([m,n])=>[(x+=m)*a+c,(y+=n)*b+d])});
 const merc=f=>Math.log(Math.tan(Math.PI/4+f*Math.PI/360)),y0=merc(77),y1=merc(-50);
@@ -22,8 +22,8 @@ const laminas=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 804 ${H}" wi
 (async()=>{
   const b=await chromium.launch(),p=await b.newPage();
   const pinta=async(svg,w,h,tipo,f)=>{const u=await p.evaluate(async([s,w,h,t])=>{const m=new Image();m.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);await m.decode();const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(m,0,0,w,h);return c.toDataURL(t,.92)},[svg,w,h,tipo]);fs.writeFileSync(`${raiz}/iconos/${f}`,Buffer.from(u.split(',')[1],'base64'))};
-  for(const s of[180,192,512])await pinta(icono(s,1),s,s,'image/png',`mapa-${s}.png`);
-  await pinta(icono(512,.8),512,512,'image/png','mapa-mascara-512.png');
+  for(const s of[180,192,512])await pinta(icono(s,1),s,s,'image/png',`mapa-azul-${s}.png`);
+  await pinta(icono(512,.8),512,512,'image/png','mapa-azul-mascara-512.png');
   await pinta(laminas,804,H,'image/webp','inicio.webp');
   await b.close();
   /* 100em = el cuadro de 1024 del dibujo */
