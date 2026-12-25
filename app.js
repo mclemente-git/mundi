@@ -120,7 +120,7 @@ async function marcar(id,e){
     if(ef.has(id)){
       const v=viajesDe(l)[0];
       avisar(v?`Sigue marcado por el viaje «${v[1].n}».`:'Sigue marcado por otro lugar.');
-    }else avisar(ids.length>1?`Quitado ${l.n} y ${plural(ids.length-1,'lugar','lugares')} de dentro.`:`Quitado ${l.n}.`,()=>{
+    }else if(ids.length>1)avisar(`Quitado ${l.n} y ${plural(ids.length-1,'lugar','lugares')} de dentro.`,()=>{ // solo avisa si se lleva más marcas por delante
       const c=antes.map(([x,m])=>{marcas.set(x,m);return['marca/'+x,m]});recalcular();salvar(c);refrescar();
     });
   }else{cambios=[ponerMarca(id,e)];recalcular()}
@@ -365,22 +365,40 @@ function abrir(f,{sustituye=false,limpia=false,...o}={}){
 }
 function dibujarHoja(nueva){
   const t=pila.at(-1);if(!t)return cerrarHoja();
+  hoja.querySelector('.fantasma')?.remove();
   const sc=[...hoja.querySelectorAll('.cuerpo,[data-sc]')].map(e=>[e.scrollLeft,e.scrollTop]);
+  const abierta=!hoja.hidden,funde=abierta&&(nueva||t.clase==='resumen'),arriba=hoja.getBoundingClientRect().top,alto=hoja.offsetHeight,habia=hoja.innerHTML,vieja=funde?[...hoja.children].filter(e=>!e.matches('.flota')):[];
   hoja.hidden=false;document.body.classList.add('con-hoja');
-  hoja.className=`hoja ${t.clase||''}${t.alta?' alta':''}${nueva?' nueva':''}`;$('#velo').hidden=!t.velo;$('#aviso').classList.add('arriba');
+  hoja.className=`hoja ${t.clase||''}${t.alta?' alta':''}${nueva&&!abierta?' nueva':''}`;$('#velo').hidden=!t.velo;$('#aviso').classList.add('arriba');
   const{titulo='',html,al,flota,cruda}=t.f(),cierra=pila.length>1?`<button class="volver" aria-label="Volver">${ic.atras}</button>`:`<button class="cerrar" aria-label="Cerrar">${ic.x}</button>`;
-  hoja.innerHTML=(flota===undefined?`<div class="asa">${pila.length>1?cierra:''}<h2>${esc(titulo)}</h2><button class="cerrar" aria-label="Cerrar">${ic.x}</button></div>`
+  const contenido=(flota===undefined?`<div class="asa">${pila.length>1?cierra:''}<h2>${esc(titulo)}</h2><button class="cerrar" aria-label="Cerrar">${ic.x}</button></div>`
     :`<div class="flota">${cierra}${flota}</div><div class="asa sola"></div>`)+(cruda?html:`<div class="cuerpo">${html}</div>`);
+  hoja.replaceChildren();hoja.innerHTML=contenido;const cambia=hoja.innerHTML!==habia;
   hoja.setAttribute('aria-label',titulo||hoja.querySelector('h2')?.textContent||'Panel');
   al?.(hoja,nueva);
   if(nueva)hoja.focus({preventScroll:true});
   else hoja.querySelectorAll('.cuerpo,[data-sc]').forEach((e,i)=>{if(sc[i])[e.scrollLeft,e.scrollTop]=sc[i]});
+  if(funde&&cambia)fundir(vieja,sc,arriba,alto);
   seleccionar(t.sel||null);
+}
+/* de un menú a otro: lo anterior se desvanece encima de lo nuevo mientras la hoja sube o baja hasta su altura.
+   Solo se animan transform y opacity, que no obligan a recolocar nada en cada fotograma */
+function fundir(vieja,sc,arriba,alto){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  hoja.style.transition='none';for(const a of hoja.getAnimations())a.cancel();
+  const salto=arriba-hoja.getBoundingClientRect().top,curva='cubic-bezier(.3,.8,.3,1)',f=document.createElement('div');
+  f.className='fantasma';f.inert=true;f.style.height=alto+'px';f.append(...vieja);
+  for(const e of f.querySelectorAll('[id]'))e.removeAttribute('id');
+  hoja.append(f);f.querySelectorAll('.cuerpo,[data-sc]').forEach((e,i)=>{if(sc[i])[e.scrollLeft,e.scrollTop]=sc[i]});
+  f.animate({opacity:[1,0]},{duration:260,easing:'ease-out',fill:'forwards'}).onfinish=()=>f.remove();
+  hoja.querySelector('.flota')?.animate({opacity:[0,1]},{duration:260});
+  if(Math.abs(salto)>1)hoja.animate({transform:[`translateY(${salto}px)`,'none']},{duration:360,easing:curva});
+  hoja.style.transition='';
 }
 function cerrarHoja(){
   if(!hoja.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ // la que se ve bajar es una copia
     const c=hoja.cloneNode(true);c.inert=true;for(const e of[c,...c.querySelectorAll('[id]')])e.removeAttribute('id');
-    c.classList.remove('nueva');c.classList.add('sale');hoja.after(c);c.onanimationend=ev=>{if(ev.target===c)c.remove()};setTimeout(()=>c.remove(),600);
+    c.querySelector('.fantasma')?.remove();c.classList.remove('nueva');c.classList.add('sale');hoja.after(c);c.onanimationend=ev=>{if(ev.target===c)c.remove()};setTimeout(()=>c.remove(),600);
   }
   pila=[];hoja.hidden=true;hoja.innerHTML='';hoja.style.transform=hoja.style.height='';$('#velo').hidden=true;$('#aviso').classList.remove('arriba');
   document.body.classList.remove('con-hoja');seleccionar(null);
