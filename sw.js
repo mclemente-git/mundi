@@ -1,5 +1,5 @@
 /* Permite abrir la app sin conexión. Sube VERSION en cada cambio para que llegue a los móviles. */
-const VERSION='3',CACHE='mundi-app-'+VERSION;
+const VERSION='4',CACHE='mundi-app-'+VERSION;
 /* los mapas y la biblioteca van aparte para no descargarlos otra vez en cada versión: sube este número solo si cambian */
 const PESADOS='mundi-mapas-1';
 const APP=['./','app.js','almacen.js','estilo.css','manifest.webmanifest','iconos/mundi-180.png','iconos/mundi-192.png','iconos/mundi-512.png','iconos/banderas.webp'];

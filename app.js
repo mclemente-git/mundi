@@ -133,6 +133,7 @@ const TEMAS={
   carbon:{n:'Carbón',espacio:'#17181c',barra:'#0c0d10',boton:'#3a3d48',mar:'#6f8196',tierra:'#e4e5e9',claro:'#c3cbe0'}
 };
 let mapa,listo=false;
+const formas=new Map(),NADA={type:'FeatureCollection',features:[]};
 const mezcla=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
 const luz=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.substr(i,2),16));return(r*299+g*587+b*114)/1000>150?'#1d1a2e':'#fff'};
 
@@ -168,17 +169,21 @@ async function crearMapa(mundo,lagos){
   const T=TEMAS[aj.tema];
   /* el zoom del globo depende de la latitud: a 38° la esfera se ve 1/cos(38°) veces mayor */
   const z=encuadreInicial()+Math.log2(Math.cos(38*Math.PI/180));
-  const pr=topo(mundo,'p','k'),rr=topo(mundo,'r','i');
-  const lineas=bordes(mundo);mundoTopo=mundo;
+  const pr=topo(mundo,'p','k'),rr=topo(mundo,'r','i');mundoTopo=mundo;
+  for(const f of[...pr.features,...rr.features])formas.set(f.properties.id,f);
+  /* países, lagos y fronteras van en una sola fuente: en el globo, cada fuente añade una pasada entera de recorte por fotograma */
+  const base={type:'FeatureCollection',features:[...pr.features.map(f=>({...f,properties:{...f.properties,k:'p'}})),
+    ...topo(lagos,'l','x').features.map((f,i)=>({...f,properties:{id:'_l'+i,k:'l'}})),
+    ...bordes(mundo).features.map(f=>({...f,properties:{id:f.properties.p?'_bp':'_br',k:f.properties.p?'bp':'br'}}))]};
   const peq=paises.filter(p=>p.t<.45);
   mapa=new ML.Map({container:'mapa',center:[8,38],zoom:z,minZoom:.4,maxZoom:10,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxPitch:0,fadeDuration:120,renderWorldCopies:true,
     canvasContextAttributes:{antialias:true},
     style:{version:8,projection:{type:aj.plano?'mercator':'globe'},
       sources:{
-        p:{type:'geojson',data:pr,promoteId:'id',tolerance:.3,maxzoom:9,attribution:''},
+        p:{type:'geojson',data:base,promoteId:'id',tolerance:.3,maxzoom:9,attribution:''},
         r:{type:'geojson',data:rr,promoteId:'id',tolerance:.3,maxzoom:9},
-        b:{type:'geojson',data:lineas,tolerance:.3,maxzoom:9},
-        lagos:{type:'geojson',data:topo(lagos,'l','x'),maxzoom:8},
+        sel:{type:'geojson',data:NADA,tolerance:.3,maxzoom:9},
+        luz:{type:'geojson',data:NADA,tolerance:.3,maxzoom:9},
         np:{type:'geojson',data:puntos(paises,p=>({t:p.t})),promoteId:'id'},
         nr:{type:'geojson',data:puntos([...hijos.values()].flat(),r=>({t:r.t})),promoteId:'id'},
         pq:{type:'geojson',data:puntos(peq,()=>({})),promoteId:'id'},
@@ -188,14 +193,13 @@ async function crearMapa(mundo,lagos){
       },
       layers:[
         {id:'mar',type:'background',paint:{'background-color':T.mar}},
-        {id:'p',type:'fill',source:'p',paint:{'fill-color':T.tierra,'fill-antialias':false}},
-        {id:'r',type:'fill',source:'r',paint:{'fill-color':'#000','fill-opacity':0,'fill-antialias':false}},
-        {id:'lagos',type:'fill',source:'lagos',paint:{'fill-color':T.mar}},
-        {id:'br',type:'line',source:'b',filter:['==',['get','p'],0],paint:{'line-color':'#28304f','line-width':['interpolate',['linear'],['zoom'],2,.3,5,.7,9,1.300],'line-opacity':.5}},
-        {id:'bp',type:'line',source:'b',filter:['==',['get','p'],1],paint:{'line-color':'#28304f','line-width':['interpolate',['linear'],['zoom'],1,.45,4,1,9,2],'line-opacity':.75}},
-        {id:'destello-p',type:'fill',source:'p',filter:['==',['get','id'],''],paint:{'fill-color':'#fff','fill-opacity':0,'fill-antialias':false}},
-        {id:'destello-r',type:'fill',source:'r',filter:['==',['get','id'],''],paint:{'fill-color':'#fff','fill-opacity':0,'fill-antialias':false}},
-        ...['p','r'].map(k=>({id:'sel-'+k,type:'line',source:k,filter:['==',['get','id'],''],layout:{'line-join':'round'},paint:{'line-color':['case',['>',e,0],'#fff',T.boton],'line-width':['interpolate',['linear'],['zoom'],2,1.200,6,2.600],'line-opacity':0,'line-opacity-transition':{duration:350}}})),
+        {id:'p',type:'fill',source:'p',filter:['==',['get','k'],'p'],paint:{'fill-color':T.tierra,'fill-antialias':false}},
+        {id:'r',type:'fill',source:'r',layout:{visibility:'none'},paint:{'fill-color':'#000','fill-opacity':0,'fill-antialias':false}},
+        {id:'lagos',type:'fill',source:'p',filter:['==',['get','k'],'l'],paint:{'fill-color':T.mar}},
+        {id:'br',type:'line',source:'p',filter:['==',['get','k'],'br'],paint:{'line-color':'#28304f','line-width':['interpolate',['linear'],['zoom'],2,.3,5,.7,9,1.300],'line-opacity':.5}},
+        {id:'bp',type:'line',source:'p',filter:['==',['get','k'],'bp'],paint:{'line-color':'#28304f','line-width':['interpolate',['linear'],['zoom'],1,.45,4,1,9,2],'line-opacity':.75}},
+        {id:'luz',type:'fill',source:'luz',layout:{visibility:'none'},paint:{'fill-color':'#fff','fill-opacity':0,'fill-antialias':false}},
+        {id:'sel',type:'line',source:'sel',layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],2,1.200,6,2.600],'line-opacity':0}},
         {id:'pq',type:'circle',source:'pq',maxzoom:6.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],1,1.800,4,4,6,6],'circle-color':T.tierra,'circle-stroke-color':'#28304f','circle-stroke-width':.8}},
         {id:'mares',type:'symbol',source:'mares',maxzoom:4.500,layout:{'text-field':['get','n'],'text-font':fuente('Medium Italic'),'text-size':['interpolate',['linear'],['zoom'],1,13,4,21],'text-letter-spacing':.22,'text-line-height':1.500,'text-max-width':20},paint:{'text-color':'#ffffff','text-opacity':.85}},
         {id:'nr',type:'symbol',source:'nr',minzoom:4,filter:['step',['zoom'],['>',['get','t'],2.500],5,['>',['get','t'],1],6,['>',['get','t'],.4],7,true],layout:{'text-field':['get','n'],'text-font':fuente('SemiBold'),'text-size':['interpolate',['linear'],['zoom'],4,11.500,7,14],'text-max-width':7,'symbol-sort-key':['-',['get','t']],'text-padding':3},paint:{'text-color':'#2c2940','text-halo-color':'#fffffff0','text-halo-width':1.400}},
@@ -215,9 +219,10 @@ async function crearMapa(mundo,lagos){
   $('#cargando').hidden=true;
 }
 function iconosMapa(){
+  const k=Math.max(1,Math.ceil((devicePixelRatio||1)/2)); // los iconos se muestran a la mitad: así salen a la resolución de la pantalla
   const pon=(n,w,h,f)=>{
-    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x);
-    const d=x.getImageData(0,0,w,h);mapa.hasImage(n)?mapa.updateImage(n,d):mapa.addImage(n,d);
+    const c=document.createElement('canvas');c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.scale(k,k);f(x);
+    const d=x.getImageData(0,0,w*k,h*k);mapa.hasImage(n)?mapa.updateImage(n,d):mapa.addImage(n,d,{pixelRatio:k});
   };
   const disco=(x,a,b,r,c)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=c;x.fill()};
   pon('punto',22,22,x=>{disco(x,11,11,10,'#fff');disco(x,11,11,7.5,'#1c1930')});
@@ -228,12 +233,16 @@ function iconosMapa(){
   });
 }
 /* la esfera se ve en perspectiva: su radio en pantalla sale de la tangente desde la cámara */
+const halo=$('#halo'),sombra=$('#sombra');
 function colocarHalo(){
   const z=mapa.getZoom(),ver=!aj.plano&&z<5.5,h=mapa.transform?.height||$('#mapa').clientHeight;
-  $('#halo').hidden=$('#sombra').hidden=!ver;if(!ver)return;
+  if(!ver){halo.hidden=sombra.hidden=true;return}
   const lat=mapa.getCenter().lat*Math.PI/180,R=512*2**z/(2*Math.PI*Math.cos(lat)),d=1.5*h,r=d*R/Math.sqrt((d+R)**2-R**2);
-  const c=mapa.project(mapa.getCenter()),t=`translate(${c.x}px,${c.y}px) scale(${r/100})`;
-  $('#halo').style.transform=$('#sombra').style.transform=t;
+  /* cuando la esfera se sale de la pantalla ya no se ven, y a ese tamaño frenan el movimiento */
+  const w=mapa.transform?.width||h,media=Math.hypot(w,h)/2;
+  halo.hidden=r>media;sombra.hidden=r*.55>media;
+  const c=mapa.project(mapa.getCenter()),t=`translate3d(${c.x}px,${c.y}px,0) scale(${r/200})`;
+  halo.style.transform=sombra.style.transform=t;
 }
 let pintado=new Map();
 function pintar(){
@@ -253,6 +262,7 @@ function pintar(){
   mapa.setPaintProperty('pq','circle-color',porEstado(T.tierra));
   for(const k of['circle-opacity','circle-stroke-opacity'])mapa.setPaintProperty('pq',k,['interpolate',['linear'],['zoom'],2.6,['case',['>',e,0],1,0],3.2,1]);
   mapa.setPaintProperty('r','fill-color',porEstado(T.tierra));
+  mapa.setLayoutProperty('r','visibility',v==='regiones'?'visible':'none');
   mapa.setPaintProperty('r','fill-opacity',v==='regiones'?['case',['>',e,0],1,0]:0);
   mapa.setLayoutProperty('br','visibility',v==='regiones'?'visible':'none');
   mapa.setLayerZoomRange('br',2.6,24);
@@ -265,7 +275,7 @@ function pintar(){
   mapa.setLayoutProperty('c','visibility',aj.ciudades||v==='ciudades'?'visible':'none');
   mapa.setLayoutProperty('np','visibility',aj.nombres?'visible':'none');mapa.setLayoutProperty('mares','visibility',aj.nombres?'visible':'none');
   mapa.getSource('cm').setData(puntos(puestas.map(i=>lugares.get(i)),l=>({e:visto.get(l.id),r:l.rango})));
-  for(const k of['p','r'])mapa.setPaintProperty('sel-'+k,'line-color',['case',['>',e,0],'#fff',T.boton]);
+  mapa.setPaintProperty('sel','line-color',visto.has(sel)?'#fff':T.boton);
   mapa.setPaintProperty('cd','circle-color',['match',['get','e'],1,aj.c1,2,aj.c2,aj.c3]);
 }
 /* contorno blanco del lugar abierto */
@@ -275,18 +285,34 @@ function seleccionar(id){
   const antes=lugares.get(sel),l=lugares.get(id);sel=id;
   if(antes?.tipo==='p')mapa.setFeatureState({source:'p',id:antes.id},{sel:false});
   if(l?.tipo==='p')mapa.setFeatureState({source:'p',id},{sel:true});
-  for(const k of['p','r']){
-    const c='sel-'+k;if(l?.tipo!==k){mapa.setPaintProperty(c,'line-opacity',0);continue}
-    mapa.setPaintProperty(c,'line-opacity-transition',{duration:0});mapa.setPaintProperty(c,'line-opacity',0);mapa.setFilter(c,['==',['get','id'],id]);
-    requestAnimationFrame(()=>{mapa.setPaintProperty(c,'line-opacity-transition',{duration:350});if(sel===id)mapa.setPaintProperty(c,'line-opacity',1)});
+  const f=l?.tipo!=='c'&&formas.get(id);
+  mapa.setPaintProperty('sel','line-opacity-transition',{duration:0});mapa.setPaintProperty('sel','line-opacity',0);
+  mapa.setLayoutProperty('sel','visibility',f?'visible':'none');const lista=mapa.getSource('sel').setData(f||NADA);
+  if(f){
+    mapa.setPaintProperty('sel','line-color',pintado.has(id)?'#fff':TEMAS[aj.tema].boton);
+    lista.then(()=>requestAnimationFrame(()=>{if(sel!==id)return;mapa.setPaintProperty('sel','line-opacity-transition',{duration:350});mapa.setPaintProperty('sel','line-opacity',1)}));
   }
 }
 /* al marcar, el lugar da un fogonazo blanco que se apaga dejando ver su color nuevo */
-function destello(l){
-  if(!listo||l.tipo==='c')return;
-  const c='destello-'+l.tipo;mapa.setFilter(c,['==',['get','id'],l.id]);
-  mapa.setPaintProperty(c,'fill-opacity-transition',{duration:0});mapa.setPaintProperty(c,'fill-opacity',.85);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{mapa.setPaintProperty(c,'fill-opacity-transition',{duration:650});mapa.setPaintProperty(c,'fill-opacity',0)}));
+let turnoLuz=0;
+async function destello(l){
+  if(!listo||l.tipo==='c'||!formas.has(l.id))return;
+  const n=++turnoLuz,s=mapa.getSource('luz');mapa.setLayoutProperty('luz','visibility','visible');
+  mapa.setPaintProperty('luz','fill-opacity-transition',{duration:0});mapa.setPaintProperty('luz','fill-opacity',.85);
+  await s.setData(formas.get(l.id));if(n!==turnoLuz)return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{mapa.setPaintProperty('luz','fill-opacity-transition',{duration:650});mapa.setPaintProperty('luz','fill-opacity',0)}));
+  setTimeout(()=>{if(n!==turnoLuz)return;s.setData(NADA);mapa.setLayoutProperty('luz','visibility','none')},900);
+}
+/* región que contiene un punto, sin depender de lo que esté dibujado */
+function regionEn(x,y){
+  for(const r of[...hijos.values()].flat()){
+    const g=formas.get(r.id)?.geometry;if(!g)continue;
+    for(const pol of g.type==='Polygon'?[g.coordinates]:g.coordinates){
+      let d=false;
+      for(const an of pol)for(let i=0,j=an.length-1;i<an.length;j=i++){const[a,b]=an[i],[c,e]=an[j];if(b>y!==e>y&&x<(c-a)*(y-b)/(e-b)+a)d=!d}
+      if(d)return r.id;
+    }
+  }
 }
 function tocar(ev){
   const{x,y}=ev.point,caja=d=>[[x-d,y-d],[x+d,y+d]],v=aj.vista;
@@ -698,13 +724,13 @@ $('#ubicar').onclick=()=>{
     $('#aviso').hidden=true;
     mapa.easeTo({center:[c.longitude,c.latitude],zoom:6,duration:1200});
     mapa.once('idle',()=>{
-      const p=mapa.project([c.longitude,c.latitude]),q=k=>mapa.queryRenderedFeatures(p,{layers:[k]})[0]?.properties.id,r=q('r'),id=lugares.has(r)?r:q('p');
+      const p=mapa.project([c.longitude,c.latitude]),q=k=>mapa.queryRenderedFeatures(p,{layers:[k]})[0]?.properties.id,id=regionEn(c.longitude,c.latitude)||q('p');
       if(id)verLugar(id);
     });
   },()=>avisar('No se ha podido obtener tu ubicación. Revisa el permiso en Ajustes.'),{timeout:12000,maximumAge:3e5});
 };
 function estrellas(){
-  const c=$('#estrellas'),k=Math.min(2,devicePixelRatio||1),w=c.width=innerWidth*k,h=c.height=innerHeight*k,x=c.getContext('2d');let s=7;
+  const c=$('#estrellas'),k=Math.min(3,devicePixelRatio||1),w=c.width=innerWidth*k,h=c.height=innerHeight*k,x=c.getContext('2d');let s=7;
   const az=()=>(s=s*16807%2147483647)/2147483647;
   for(let i=0;i<innerWidth*innerHeight/3200;i++){x.globalAlpha=.25+az()*.6;x.fillStyle='#fff';x.beginPath();x.arc(az()*w,az()*h,(.4+az()*.9)*k,0,7);x.fill()}
 }

@@ -5,7 +5,7 @@ http.createServer((q,r)=>{let u=q.url.split('?')[0];if(u.endsWith('/'))u+='index
 (async()=>{const b=await chromium.launch(),c=await b.newContext({viewport:{width:390,height:844}}),p=await c.newPage();p.on('pageerror',e=>console.log('PE',e.message));
 const li=()=>p.waitForFunction(()=>document.querySelector('#cargando').hidden,null,{timeout:45000}),U='http://localhost:8140/';
 await p.goto(U+'README.md');await p.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready});await p.goto(U);await li();
-await p.click('#mas');await p.fill('#busca','portugal');await p.click('[data-marca=PT]');await p.fill('#busca','peru');await p.click('[data-ver=PE]');await p.click('[data-estado="3"]');await p.waitForTimeout(400);
+await p.click('#mas');await p.fill('#busca','portugal');await p.click('[data-marca=PT]');await p.fill('#busca','peru');await p.click('[data-ver=PE]');await p.click('[data-pon="3"]');await p.waitForTimeout(400);
 console.log('vieja',await p.evaluate(()=>caches.keys()));
 raiz='/home/user/mundi';await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();const l=new Promise(k=>navigator.serviceWorker.addEventListener('controllerchange',k,{once:true}));await r.update();await l});
 await c.setOffline(true);await p.reload();await li();await p.click('#tab-pasaporte');

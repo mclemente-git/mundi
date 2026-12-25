@@ -31,8 +31,8 @@ h1,h2,h3,p{margin:0}
 #vista-mapa{bottom:var(--nav);overflow:clip;border-radius:0 0 9px 9px}
 #mapa{font-family:Figtree}
 /* resplandor detrás del globo y sombra en su borde; app.js los coloca */
-#halo,#sombra{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px;border-radius:50%;pointer-events:none;transform-origin:50% 50%}
-#halo{width:280px;height:280px;margin:-140px;background:radial-gradient(circle closest-side,#a88bffa0 70%,#7f5cf045 78%,#7f5cf012 90%,transparent 100%)}
+#halo,#sombra{position:absolute;left:0;top:0;width:400px;height:400px;margin:-200px;border-radius:50%;pointer-events:none;transform-origin:50% 50%;will-change:transform}
+#halo{width:560px;height:560px;margin:-280px;background:radial-gradient(circle closest-side,#a88bffa0 70%,#7f5cf045 78%,#7f5cf012 90%,transparent 100%)}
 #sombra{background:radial-gradient(circle closest-side,transparent 55%,#1b05481c 78%,#1b054866 100%)}
 #cargando{position:absolute;inset:0;display:grid;place-content:center;color:#fff;font-weight:600;pointer-events:none}
 
