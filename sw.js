@@ -1,8 +1,8 @@
 /* Permite abrir la app sin conexión. Sube VERSION en cada cambio para que llegue a los móviles. */
-const VERSION='4',CACHE='mundi-app-'+VERSION;
+const VERSION='5',CACHE='mundi-app-'+VERSION;
 /* los mapas y la biblioteca van aparte para no descargarlos otra vez en cada versión: sube este número solo si cambian */
-const PESADOS='mundi-mapas-1';
-const APP=['./','app.js','almacen.js','estilo.css','manifest.webmanifest','iconos/mundi-180.png','iconos/mundi-192.png','iconos/mundi-512.png','iconos/banderas.webp'];
+const PESADOS='mundi-mapas-2';
+const APP=['./','app.js','almacen.js','estilo.css','manifest.webmanifest','iconos/mundi-180.png','iconos/mundi-192.png','iconos/mundi-512.png','iconos/banderas.webp','iconos/banderas-regiones.webp'];
 const MAPAS=['datos/mundo.json','datos/lagos.json','datos/lugares.json','lib/maplibre-gl.mjs','lib/maplibre-gl-worker.mjs','lib/maplibre-gl.css',
   ...[500,600,700,800].flatMap(n=>[`fuentes/figtree-latin-${n}-normal.woff2`,`fuentes/figtree-latin-ext-${n}-normal.woff2`])];
 const pesado=u=>/\/(datos|lib|fuentes)\//.test(u.pathname);

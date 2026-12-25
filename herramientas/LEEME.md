@@ -9,8 +9,11 @@ Orden:
 1. `prep.py`, `build_a.py`, `build_b.py`: regiones base, correcciones y divisiones al día.
 2. `build_c.py`: sustituye los límites interiores toscos por fuentes más finas.
 3. `build_d.py`: ajusta las fronteras entre países a Natural Earth.
-4. `nombres.py`: nombres en español.
-5. `final.py`: simplifica y escribe `datos/mundo.json`.
-6. `meta.py v`, `paises.mjs`, `lugares.py`: comprueba con ciudades y escribe `lugares.json`.
+4. `build_e.py <earth-lands-50m/map.geo.json>`: rehace el contorno de las islas de menos de 12 000 km² con OpenStreetMap (npm `@geo-maps/earth-lands-50m`).
+5. `nombres.py`: nombres en español.
+6. `final.py`: simplifica, con más detalle cuanto más pequeña es la isla, y escribe `datos/mundo.json`.
+7. `meta.py v`, `paises.mjs`, `lugares.py`: comprueba con ciudades y escribe `lugares.json`.
 
-`t2.cjs`, `t3.cjs` y `t4.cjs` son pruebas con Playwright contra `http://localhost:8123`; `icono.cjs` dibuja el icono.
+`t2.cjs`, `t3.cjs` y `t4.cjs` son pruebas con Playwright contra `http://localhost:8123`; `icono.cjs` dibuja el icono. `banderas-regiones.cjs` junta las banderas de regiones y `t7.cjs` comprueba la altura en iPhone.
+
+Tras `lugares.py` hay que devolver a mano dos ciudades a su región: Diekirch a `LU-DI` y Victoria a `SC-22`.

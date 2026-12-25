@@ -12,5 +12,7 @@ Lo que se marca se guarda solo en el dispositivo (IndexedDB). Este repositorio n
 ## Fuentes
 
 - Límites: [geoBoundaries](https://www.geoboundaries.org) (CC BY 4.0) y [Natural Earth](https://www.naturalearthdata.com) (dominio público), puestos al día con la lista de divisiones de primer nivel de Wikipedia.
+- Costas de las islas: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), a través de [geo-maps](https://github.com/simonepri/geo-maps). `datos/mundo.json` se ofrece por eso bajo la [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+- Banderas de regiones: [iso3166-flags](https://github.com/amckenna41/iso3166-flags) (MIT, imágenes de Wikimedia Commons) y los escudos de [KGeography](https://invent.kde.org/education/kgeography).
 - Nombres en español: Unicode CLDR y Natural Earth.
 - Mapa: [MapLibre GL JS](https://maplibre.org) (BSD de 3 cláusulas). Letra: Figtree (OFL). Banderas: [flag-icons](https://github.com/lipis/flag-icons) (MIT), reunidas con `herramientas/banderas.cjs`.

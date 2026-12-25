@@ -19,7 +19,7 @@ def G(g):
   ps=g['arcs'] if g['type']=='MultiPolygon' else [g['arcs']] if g['type']=='Polygon' else []
   return shapely.make_valid(shapely.MultiPolygon([(ring(p[0]),[ring(h) for h in p[1:]]) for p in ps])) if ps else None
 rg={g['properties']['i']:G(g) for g in t['objects']['r']['geometries']}
-o=pickle.load(open('datos/reg3.pkl','rb'));nm=json.load(open('nombres.json'));info={x[0]:[x[0],x[1],nm.get(x[0],x[2])]+list(x[3:]) for x in o}
+o=pickle.load(open('datos/reg4.pkl','rb'));nm=json.load(open('nombres.json'));info={x[0]:[x[0],x[1],nm.get(x[0],x[2])]+list(x[3:]) for x in o}
 print('perdidas',[(i,info[i][2]) for i in info if not rg.get(i)])
 def lab(g):
   ps=[p for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon']
