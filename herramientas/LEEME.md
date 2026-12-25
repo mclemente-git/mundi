@@ -1,0 +1,16 @@
+# Cómo se generan los mapas
+
+Los guiones trabajan en una carpeta aparte con una subcarpeta `datos/`, que no está en el repositorio (ocupa unos 800 MB). Hacen falta Python con `shapely` y `pycountry`, y `mapshaper` en `npm/`.
+
+Descargas en `datos/`: geoBoundaries CGAZ ADM1 (`cgaz1.geojson`), geoBoundaries gbOpen por país (`<ISO3>_ADM1|ADM2|ADM3.geojson`, versión simplificada), Natural Earth 10m (países, países según España, provincias, lagos y poblaciones) y las subdivisiones de CLDR (`cldr_es.xml`, `cldr_en.xml`).
+
+Orden:
+
+1. `prep.py`, `build_a.py`, `build_b.py`: regiones base, correcciones y divisiones al día.
+2. `build_c.py`: sustituye los límites interiores toscos por fuentes más finas.
+3. `build_d.py`: ajusta las fronteras entre países a Natural Earth.
+4. `nombres.py`: nombres en español.
+5. `final.py`: simplifica y escribe `datos/mundo.json`.
+6. `meta.py v`, `paises.mjs`, `lugares.py`: comprueba con ciudades y escribe `lugares.json`.
+
+`t2.cjs`, `t3.cjs` y `t4.cjs` son pruebas con Playwright contra `http://localhost:8123`; `icono.cjs` dibuja el icono.

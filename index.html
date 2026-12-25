@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Mundi</title>
+<meta name="claude:search" content="Mapa del mundo personal para marcar países, regiones y ciudades visitados sobre un globo terráqueo, con viajes y un pasaporte de estadísticas. Interfaz oscura con globo azul y botones redondos, en español.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' blob: data:;style-src 'self' 'unsafe-inline';script-src 'self';worker-src 'self' blob:;connect-src 'self' blob:;object-src 'none';base-uri 'none';form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b0548">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mundi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/mundi-192.png">
+<link rel="apple-touch-icon" href="iconos/mundi-180.png">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="estilo.css">
+</head><body>
+<canvas id="estrellas" aria-hidden="true"></canvas>
+<main id="vista-mapa">
+  <div id="halo" hidden></div>
+  <div id="mapa"></div>
+  <div id="sombra" hidden></div>
+  <p id="cargando" role="status">Cargando el mapa…</p>
+  <button id="ubicar" class="redondo" aria-label="Ir a mi ubicación"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" class="lleno"/><path d="M12 1.5V5M12 19v3.500M1.500 12H5M19 12h3.500"/></svg></button>
+  <button id="mas" class="redondo" aria-label="Añadir un lugar o un viaje"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button>
+  <button id="zona"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" class="lleno"/><path class="tierra" d="M4 7c3-1 5 0 5 2s-2 2-1 4 3 1 3 4-1 3-1 5C5 21 2 17 2 12c0-2 1-4 2-5zM14 2.300c0 2-2 3-1 5s4 1 5 3-1 3 0 5 2 1 2.500 1.500C22 14 22 11 21 8s-4-5-7-5.700z"/></svg><span>Mundo</span></button>
+</main>
+<main id="vista-pasaporte" hidden></main>
+<nav aria-label="Secciones">
+  <button id="tab-mapa" aria-current="page"><svg viewBox="0 0 24 24"><path class="lleno" d="M2.500 4 8 2v18l-5.500 2zM9.500 2l5 2v18l-5-2zM16 4l5.500-2v18L16 22z"/></svg>Mapa</button>
+  <button id="tab-pasaporte"><svg viewBox="0 0 24 24"><rect class="lleno" x="4" y="2" width="16" height="20" rx="3"/><g class="hueco"><circle cx="12" cy="11" r="5"/><path d="M7 11h10M12 6c-3 3-3 7 0 10M12 6c3 3 3 7 0 10"/></g></svg>Pasaporte</button>
+</nav>
+<div id="velo" hidden></div>
+<section id="hoja" role="dialog" aria-modal="false" tabindex="-1" hidden></section>
+<div id="aviso" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body></html>
