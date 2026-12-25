@@ -142,23 +142,11 @@ function ponerMarca(id,e){
 const dentro=l=>[...marcas.keys()].filter(id=>{for(let p=lugares.get(id);p;p=p.padre&&lugares.get(p.padre))if(p.id===l.id)return true;return false});
 const viajesDe=l=>[...viajes.entries()].filter(([,v])=>v.l.some(id=>{for(let p=lugares.get(id);p;p=p.padre&&lugares.get(p.padre))if(p.id===l.id)return true;return false}));
 
+/* sin avisos, a petición del usuario; quitar la marca quita también lo marcado dentro */
 async function marcar(id,e){
-  const l=lugares.get(id),antes=[];let cambios;
-  if(ef.get(id)===e){ // quitar la marca quita también lo marcado dentro, y se puede deshacer
-    const ids=e===3?[id].filter(x=>marcas.has(x)):dentro(l);
-    for(const x of ids)antes.push([x,marcas.get(x)]);
-    cambios=ids.map(x=>ponerMarca(x,0));
-    recalcular();
-    if(ef.has(id)){
-      const v=viajesDe(l)[0];
-      avisar(v?`Sigue marcado por el viaje «${v[1].n}».`:'Sigue marcado por otro lugar.');
-    }else if(ids.length>1)avisar(`Quitado ${l.n} y ${plural(ids.length-1,'lugar','lugares')} de dentro.`,()=>{ // solo avisa si se lleva más marcas por delante
-      const c=antes.map(([x,m])=>{marcas.set(x,m);return['marca/'+x,m]});recalcular();salvar(c);refrescar();
-    });
-  }else{
-    cambios=[ponerMarca(id,e)];recalcular();
-    if(e===1&&ef.get(id)===2){const x=dentro(l).find(x=>marcas.get(x).e===2);avisar(`Sigue como «He vivido aquí» por ${lugares.get(x).n}.`)}
-  }
+  const l=lugares.get(id),quita=ef.get(id)===e;
+  const cambios=!quita?[ponerMarca(id,e)]:(e===3?[id].filter(x=>marcas.has(x)):dentro(l)).map(x=>ponerMarca(x,0));
+  recalcular();
   if(cambios.length)salvar(cambios);
   refrescar();destello(l);
 }
@@ -543,9 +531,7 @@ function verDentro(id,toque){
       e.querySelector('.lupa').onclick=()=>anadir({dentro:id});
       e.querySelector('#a-mundo').onclick=()=>{ponerVista('mundo');verLugar(id)};
       const t=e.querySelector('#todas');if(t)t.onclick=()=>{
-        const prev=quedan.map(r=>[r.id,marcas.get(r.id)]);
         salvar(quedan.map(r=>ponerMarca(r.id,1)));recalcular();refrescar();
-        avisar(`Marcadas ${plural(quedan.length,'región','regiones')}.`,()=>{salvar(prev.map(([i,m])=>{if(m)marcas.set(i,m);else marcas.delete(i);return['marca/'+i,m]}));recalcular();refrescar()});
       };
     }};
   };
@@ -605,7 +591,7 @@ function editarViaje(id,lugs=[]){
         v.n=v.n.trim()||`Viaje a ${lugares.get(v.l[0]).n}`;
         const k=id||crypto.randomUUID();
         if(!await salvar([['viaje/'+k,v]]))return;
-        viajes.set(k,v);recalcular();atras();refrescar();avisar('Viaje guardado.');
+        viajes.set(k,v);recalcular();atras();refrescar();
       };
       const no=e.querySelector('#v-no');if(no)no.onclick=async()=>{
         const w=viajes.get(id);if(!await salvar([['viaje/'+id,undefined]]))return;
