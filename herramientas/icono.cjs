@@ -1,20 +1,32 @@
-const{chromium}=require('playwright');const fs=require('fs');
-(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.goto('http://localhost:8123/README.md');
-for(const s of[180,192,512,'inicio']){ // inicio: el globo sin fondo, para la pantalla de carga
-const u=await p.evaluate(async s=>{
-const t=await(await fetch('datos/mundo.json')).json();const{scale:[a,b],translate:[c,d]}=t.transform;const arcs=t.arcs.map(q=>{let x=0,y=0;return q.map(([m,n])=>[(x+=m)*a+c,(y+=n)*b+d])});
-const S=1024,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
-const g=x.createLinearGradient(0,0,0,S);g.addColorStop(0,'#3a12a0');g.addColorStop(1,'#1b0548');x.fillStyle=g;if(s!=='inicio')x.fillRect(0,0,S,S);
-const R=370,X=512,Y=512,L0=8*Math.PI/180,F=22*Math.PI/180;
-x.beginPath();x.arc(X,Y,R,0,7);x.fillStyle='#7fd2fb';x.fill();x.save();x.clip();x.fillStyle='#fff';
-const P=([l,f])=>{l=l*Math.PI/180-L0;f*=Math.PI/180;const co=Math.sin(F)*Math.sin(f)+Math.cos(F)*Math.cos(f)*Math.cos(l);let u=Math.cos(f)*Math.sin(l),v=Math.cos(F)*Math.sin(f)-Math.sin(F)*Math.cos(f)*Math.cos(l);if(co<0){const h=Math.hypot(u,v)||1;u/=h;v/=h}return[X+R*u,Y-R*v,co]};
-for(const o of t.objects.p.geometries){if(!o.arcs)continue;const ps=o.type=='Polygon'?[o.arcs]:o.arcs;for(const q of ps){const r=[];for(const i of q[0]){const m=i<0?arcs[~i].slice().reverse():arcs[i];r.push(...m)}const w=r.map(P);if(!w.some(z=>z[2]>0))continue;
-let ar=0;for(let i=1;i<w.length;i++)ar+=w[i-1][0]*w[i][1]-w[i][0]*w[i-1][1];if(Math.abs(ar)<500)continue;
-x.beginPath();w.forEach((z,i)=>i?x.lineTo(z[0],z[1]):x.moveTo(z[0],z[1]));x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke()}}
-x.restore();
-// chincheta
-const px=640,py=300,r=150;x.beginPath();x.arc(px,py,r,Math.PI*.85,Math.PI*.15);x.quadraticCurveTo(px+95,py+175,px,py+300);x.quadraticCurveTo(px-95,py+175,px-r*Math.cos(Math.PI*.15),py+r*Math.sin(Math.PI*.15));x.closePath();x.fillStyle='#b3183a';x.fill();x.strokeStyle='#fff';x.lineWidth=26;x.lineJoin='round';x.stroke();x.beginPath();x.arc(px,py,56,0,7);x.fillStyle='#fff';x.fill();
-if(s==='inicio'){const o=document.createElement('canvas');o.width=o.height=528;const y=o.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(cv,122,117,780,780,0,0,528,528);return o.toDataURL('image/webp',.92)}
-const o=document.createElement('canvas');o.width=o.height=s;const y=o.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(cv,0,0,s,s);return o.toDataURL('image/png')},s);
-fs.writeFileSync(__dirname+(s==='inicio'?'/../iconos/inicio.webp':`/../iconos/mundi-${s}.png`),Buffer.from(u.split(',')[1],'base64'))}
-await b.close()})()
+// Dibuja el logo «El mapa plegado» (elegido por el usuario el 25-12-2026): iconos de la app, láminas de la pantalla de inicio
+// y las animaciones con las que se despliega (se imprimen para pegarlas en estilo.css). Uso: node icono.cjs
+const fs=require('fs'),path=require('path'),{chromium}=require('playwright'),raiz=path.join(__dirname,'..');
+const FONDO=['#e8647f','#cb4263'],CARA=[['#ffffff','#5b2bf5',1],['#e9dff5','#1b0548',.82]],H=470;
+const t=JSON.parse(fs.readFileSync(raiz+'/datos/mundo.json')),{scale:[a,b],translate:[c,d]}=t.transform;
+const arcs=t.arcs.map(q=>{let x=0,y=0;return q.map(([m,n])=>[(x+=m)*a+c,(y+=n)*b+d])});
+const merc=f=>Math.log(Math.tan(Math.PI/4+f*Math.PI/360)),y0=merc(77),y1=merc(-50);
+const P=([l,f])=>[(l+128)/280*800,(y0-merc(Math.max(-80,Math.min(83,f))))/(y0-y1)*H];
+let tierra='';
+for(const o of t.objects.p.geometries){if(!o.arcs)continue;for(const q of o.type==='Polygon'?[o.arcs]:o.arcs){
+  const w=[];for(const i of q[0])w.push(...(i<0?arcs[~i].slice().reverse():arcs[i]).map(P));
+  let ar=0;for(let i=1;i<w.length;i++)ar+=w[i-1][0]*w[i][1]-w[i][0]*w[i-1][1];if(Math.abs(ar)<160)continue;
+  let p=null,n=0;for(const z of w){if(p&&Math.hypot(z[0]-p[0],z[1]-p[1])<4)continue;tierra+=(n++?'L':'M')+z[0].toFixed(0)+' '+z[1].toFixed(0);p=z}tierra+='Z';
+}}
+/* cada cara del mapa: ancho, desnivel y esquina, con t de 0 (plegado) a 1 (abierto) */
+const mix=(a,b,k)=>a+(b-a)*k;
+const cara=(i,t)=>{const W=mix(60,198,t),o=mix(190,118,t),sube=i%2===0;return{W,sh:sube?-o:o,x:512-2*W+i*W,y:512-H/2+(sube?o/2:-o/2)}};
+const hoja=i=>{const[f,l,op]=CARA[i%2];return`<rect width="201" height="${H}" fill="${f}"/><path d="${tierra}" transform="translate(${-200*i})" fill="${l}" stroke="${l}" stroke-width="3" stroke-linejoin="round" opacity="${op}"/>`};
+const mapa=[0,1,2,3].map(i=>{const{W,sh,x,y}=cara(i,1);return`<g transform="matrix(${W/200} ${sh/200} 0 1 ${x} ${y})"><clipPath id="c${i}"><rect width="200.6" height="${H}"/></clipPath><g clip-path="url(#c${i})">${hoja(i)}</g></g>`}).join('');
+const icono=(s,k)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="${s}" height="${s}"><linearGradient id="g" x2="0" y2="1"><stop stop-color="${FONDO[0]}"/><stop offset="1" stop-color="${FONDO[1]}"/></linearGradient><rect width="1024" height="1024" fill="url(#g)"/><g transform="translate(512 512) scale(${k}) translate(-512 -512)">${mapa}</g></svg>`;
+const laminas=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 804 ${H}" width="804" height="${H}">${[0,1,2,3].map(i=>`<svg x="${201*i}" width="201" height="${H}">${hoja(i)}</svg>`).join('')}</svg>`;
+(async()=>{
+  const b=await chromium.launch(),p=await b.newPage();
+  const pinta=async(svg,w,h,tipo,f)=>{const u=await p.evaluate(async([s,w,h,t])=>{const m=new Image();m.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);await m.decode();const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(m,0,0,w,h);return c.toDataURL(t,.92)},[svg,w,h,tipo]);fs.writeFileSync(`${raiz}/iconos/${f}`,Buffer.from(u.split(',')[1],'base64'))};
+  for(const s of[180,192,512])await pinta(icono(s,1),s,s,'image/png',`mapa-${s}.png`);
+  await pinta(icono(512,.8),512,512,'image/png','mapa-mascara-512.png');
+  await pinta(laminas,804,H,'image/webp','inicio.webp');
+  await b.close();
+  /* 100em = el cuadro de 1024 del dibujo */
+  const n=v=>+(v/10.24).toFixed(3),pasos=10;
+  for(let i=0;i<4;i++)console.log(`@keyframes cara${i+1}{`+[...Array(pasos+1).keys()].map(k=>{const u=k/pasos,{W,sh,x,y}=cara(i,1-(1-u)**3);return`${k*100/pasos}%{transform:translate(${n(x)}em,${n(y)}em) skewY(${(Math.atan(sh/W)*180/Math.PI).toFixed(2)}deg) scaleX(${(W/200).toFixed(4)})}`}).join('')+'}');
+})();

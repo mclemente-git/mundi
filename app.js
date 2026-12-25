@@ -242,7 +242,7 @@ async function crearMapa(mundo,lagos){
   listo=true;
   mapa.on('click',tocar);mapa.on('render',colocarHalo);
   pintar();
-  const c=$('#cargando');c.classList.add('fuera');setTimeout(()=>c.hidden=true,450);
+  const c=$('#cargando');setTimeout(()=>{c.classList.add('fuera');setTimeout(()=>c.hidden=true,450)},Math.max(0,1350-performance.now())); // que dé tiempo a que el mapa del logo se despliegue
 }
 function iconosMapa(){
   const k=Math.max(1,Math.ceil((devicePixelRatio||1)/2)); // los iconos se muestran a la mitad: así salen a la resolución de la pantalla

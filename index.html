@@ -11,8 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mundi">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="iconos/mundi-192.png">
-<link rel="apple-touch-icon" href="iconos/mundi-180.png">
+<link rel="icon" href="iconos/mapa-192.png">
+<link rel="apple-touch-icon" href="iconos/mapa-180.png">
+<link rel="preload" as="image" href="iconos/inicio.webp">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="stylesheet" href="estilo.css">
 </head><body>
@@ -34,7 +35,7 @@
 <div id="velo" hidden></div>
 <section id="hoja" class="hoja" role="dialog" aria-modal="false" tabindex="-1" hidden></section>
 <div id="aviso" role="status" hidden></div>
-<div id="cargando" role="status"><img src="iconos/inicio.webp" width="176" height="176" alt=""><b>Mundi</b><i aria-hidden="true"></i><p>Cargando</p></div>
+<div id="cargando" role="status"><span class="mapa" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Mundi</b><span class="raya" aria-hidden="true"></span><p>Cargando</p></div>
 </div>
 <script type="module" src="app.js"></script>
 </body></html>
