@@ -222,8 +222,8 @@ async function crearMapa(mundo,lagos){
         {id:'p',type:'fill',source:'p',filter:['==',['get','k'],'p'],paint:{'fill-color':T.tierra,'fill-antialias':false}},
         {id:'r',type:'fill',source:'r',layout:{visibility:'none'},paint:{'fill-color':'#000','fill-opacity':0,'fill-antialias':false}},
         {id:'lagos',type:'fill',source:'p',filter:['==',['get','k'],'l'],paint:{'fill-color':T.mar}},
-        {id:'br',type:'line',source:'p',filter:['==',['get','k'],'br'],paint:{'line-color':'#28304f','line-width':['interpolate',['linear'],['zoom'],2,.3,5,.7,9,1.300],'line-opacity':.5}},
-        {id:'bp',type:'line',source:'p',filter:['==',['get','k'],'bp'],paint:{'line-color':'#28304f','line-width':['interpolate',['linear'],['zoom'],1,.45,4,1,9,2],'line-opacity':.75}},
+        {id:'br',type:'line',source:'p',filter:['==',['get','k'],'br'],paint:{'line-color':'#28304f','line-width':['interpolate',['linear'],['zoom'],1,.5,3,.8,5,1.100,9,1.600],'line-opacity':.65}},
+        {id:'bp',type:'line',source:'p',filter:['==',['get','k'],'bp'],paint:{'line-color':'#28304f','line-width':['interpolate',['linear'],['zoom'],1,.85,4,1.500,9,2.300],'line-opacity':.9}},
         {id:'luz',type:'fill',source:'luz',layout:{visibility:'none'},paint:{'fill-color':'#fff','fill-opacity':0,'fill-antialias':false}},
         {id:'sel',type:'line',source:'sel',layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],2,1.200,6,2.600],'line-opacity':0}},
         {id:'pq',type:'circle',source:'pq',maxzoom:6.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],1,1.800,4,4,6,6],'circle-color':T.tierra,'circle-stroke-color':'#28304f','circle-stroke-width':.8}},
@@ -242,7 +242,7 @@ async function crearMapa(mundo,lagos){
   listo=true;
   mapa.on('click',tocar);mapa.on('render',colocarHalo);
   pintar();
-  $('#cargando').hidden=true;
+  const c=$('#cargando');c.classList.add('fuera');setTimeout(()=>c.hidden=true,450);
 }
 function iconosMapa(){
   const k=Math.max(1,Math.ceil((devicePixelRatio||1)/2)); // los iconos se muestran a la mitad: así salen a la resolución de la pantalla
@@ -356,26 +356,50 @@ function tocar(ev){
   const p=f('p');if(p)verLugar(p,false,ev);else cerrarHoja();
 }
 /* encuadra el lugar en el hueco que queda por encima de la hoja */
+/* rectángulo que ocupa un lugar (grados de longitud y latitud de Mercator): su parte principal y todo lo cercano a ella.
+   Lo muy lejano se deja fuera (Canarias al ver España) para no alejar el mapa hasta que no se distinga nada */
+const mercY=g=>Math.log(Math.tan(Math.PI/4+Math.max(-84,Math.min(84,g))*Math.PI/360))*180/Math.PI,latDe=y=>Math.atan(Math.exp(y*Math.PI/180))*360/Math.PI-90;
+const marcos=new Map();
+function marco(l){
+  if(marcos.has(l.id))return marcos.get(l.id);
+  const g=formas.get(l.id)?.geometry;let m=null;
+  if(g){
+    const cs=(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(p=>{let a=1/0,b=1/0,c=-1/0,d=-1/0;for(const[x,y]of p[0]){const v=mercY(y);a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,v);d=Math.max(d,v)}return[a,b,c,d]})
+      .sort((p,q)=>(q[2]-q[0])*(q[3]-q[1])-(p[2]-p[0])*(p[3]-p[1]));
+    m=cs.shift().slice();const x0=(m[0]+m[2])/2;
+    for(const c of cs){const k=Math.round((x0-(c[0]+c[2])/2)/360)*360;c[0]+=k;c[2]+=k} // al otro lado del meridiano 180
+    for(let sigue=true;sigue;){
+      sigue=false;
+      for(const c of cs){
+        if(c.ya)continue;const lado=Math.max(m[2]-m[0],m[3]-m[1]);
+        if(Math.max(c[0]-m[2],m[0]-c[2],c[1]-m[3],m[1]-c[3])>lado*.6)continue;
+        m=[Math.min(m[0],c[0]),Math.min(m[1],c[1]),Math.max(m[2],c[2]),Math.max(m[3],c[3])];c.ya=sigue=true;
+      }
+    }
+  }
+  marcos.set(l.id,m);return m;
+}
 function volar(l,toque){
   if(!listo)return;
   const W=$('#mapa').clientWidth,H=$('#mapa').clientHeight,nav=$('nav').offsetHeight;
-  const tapa=Math.max(0,Math.min(H*.6,(hoja.hidden?0:hoja.offsetHeight)-nav)),libre=H-tapa;
-  let z=6.5;
-  if(l.tipo!=='c'){
-    z=Math.log2(Math.min(W*.42,libre*.36)/(l.t||.05))-.2;
-    if(l.caja){ // con islas o tierras lejanas, la caja queda grande: se acerca más a la parte principal
-      const y=g=>Math.log(Math.tan(Math.PI/4+Math.max(-84,Math.min(84,g))*Math.PI/360))*180/Math.PI,[a,b,c,d]=l.caja;
-      const zc=Math.log2(Math.min(W*.84/Math.max(c-a,.02),libre*.8/Math.max(y(d)-y(b),.02))*360/512);
-      z=z>zc+.55?Math.min(z,zc+1.600):zc;
+  const tapa=Math.max(0,Math.min(H*.6,(hoja.hidden?0:hoja.offsetHeight)-nav));
+  /* hueco que se ve: debajo de la barra de estado y encima de los botones de la hoja */
+  const arriba=Math.min(76,H*.1),abajo=tapa+(hoja.hidden?16:66),alto=Math.max(120,H-arriba-abajo),dy=(arriba-abajo)/2;
+  const m=l.tipo==='c'?null:marco(l);let z=6.5,cabe=99,centro=[l.x,l.y];
+  if(m){
+    cabe=Math.log2(Math.min(W*.8/Math.max(m[2]-m[0],.01),alto*.84/Math.max(m[3]-m[1],.01))*360/512);
+    z=Math.max(.7,Math.min(8.500,cabe));centro=[(m[0]+m[2])/2,latDe((m[1]+m[3])/2)];
+  }
+  if(toque){ // tocado en el mapa: si ya se ve de cerca y cabe, el zoom se queda como está
+    const zz=mapa.getZoom();
+    if(zz>z-.8&&zz<=cabe+.1){
+      const w=512*2**zz/360,p=mapa.project(centro),mx=m?Math.min(W/2,(m[2]-m[0])*w/2+16):40,my=m?Math.min(alto/2,(m[3]-m[1])*w/2+8):40;
+      const fuera=(v,a,b)=>v<a?v-a:v>b?v-b:0,x=fuera(p.x,mx,W-mx),y=fuera(p.y,arriba+my,H-abajo-my);
+      if(x||y)mapa.panBy([x,y],{duration:600});
+      return;
     }
-    z=Math.max(1.300,Math.min(9.500,z));
   }
-  if(toque&&mapa.getZoom()>z-.6){ // tocado en el mapa y ya cerca: el zoom se queda como está y solo se aparta lo que taparía la hoja
-    const y=toque.point.y,tope=libre-90;
-    if(y>tope)mapa.panBy([0,y-tope+40],{duration:500});
-    return;
-  }
-  mapa.easeTo({center:[l.x,l.y],zoom:z,offset:[0,-tapa/2],duration:900,easing:t=>1-(1-t)**4});
+  mapa.easeTo({center:centro,zoom:z,offset:[0,dy],duration:900,easing:t=>1-(1-t)**4});
 }
 
 /* ---------- hojas ---------- */
@@ -793,5 +817,5 @@ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWo
     await Promise.all([500,600,700].map(p=>document.fonts.load(`${p} 16px Figtree`,'aÁłš'))).catch(()=>{});
     await crearMapa(await mapas[0],await mapas[1]);
     if(!$('#vista-pasaporte').hidden)verPasaporte(true);
-  }catch(x){console.error(x);$('#cargando').textContent='No se ha podido cargar el mapa. Cierra la app y vuelve a abrirla.'}
+  }catch(x){console.error(x);$('#cargando').classList.add('fallo');$('#cargando p').textContent='No se ha podido cargar el mapa. Cierra la app y vuelve a abrirla.'}
 }
