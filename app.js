@@ -1,6 +1,6 @@
 import{leerTodo,guardar}from'./almacen.js';
 import*as ML from'./lib/maplibre-gl.mjs';
-import{TEMAS,ORO,e,porEstado,vivo,montar,ponerBanderas,prepararTemas,guardarFoto,rascar,listaRasca}from'./temas.js';
+import{TEMAS,ORO,e,porEstado,vivo,montar,ponerBanderas,ponerPuntos,prepararTemas,rascar,listaRasca}from'./temas.js';
 import{sello}from'./sellos.js';
 ML.setWorkerUrl(new URL('lib/maplibre-gl-worker.mjs',import.meta.url).href);
 
@@ -113,7 +113,7 @@ function cargarLugares(d){
 
 /* ---------- datos del usuario ---------- */
 const marcas=new Map(),viajes=new Map(),fechas=new Map();   // fechas: lugar → primera visita puesta a mano, «2019» o «2019-06»
-const FABRICA={vista:'mundo',plano:false,tema:'noche',c1:'#2f5fdc',c2:'#8fd0cf',c3:'#d95673',ciudades:true,nombres:true,ocultos:[],pestana:'ciudades',lista:'lista',solo:'todos'};
+const FABRICA={vista:'mundo',plano:false,tema:'noche',c1:'#2f5fdc',c2:'#8fd0cf',c3:'#d95673',pestana:'ciudades',lista:'lista',solo:'todos'};
 let aj={...FABRICA};
 let ef=new Map(),conHijos=new Set(),primera=new Map();   // primera: lugar → fecha de la primera visita · ef: estado que se ve de cada lugar, contando lo marcado dentro y los viajes
 
@@ -204,12 +204,12 @@ function encuadreInicial(){
 async function crearMapa(mundo,lagos){
   const T=TEMAS[aj.tema];
   /* el zoom del globo depende de la latitud: a 38° la esfera se ve 1/cos(38°) veces mayor */
-  prepararTemas(ML,{traza:id=>({geometria:formas.get(id)?.geometry,marco:marco(lugares.get(id))}),imagen:imagenBandera});
+  prepararTemas(ML,{traza:id=>formas.get(id)?.geometry,imagen:imagenBandera});
   const z=encuadreInicial()+Math.log2(Math.cos(38*Math.PI/180));
   const pr=topo(mundo,'p','k'),rr=topo(mundo,'r','i');mundoTopo=mundo;
   for(const f of[...pr.features,...rr.features])formas.set(f.properties.id,f);
   /* países, lagos y fronteras van en una sola fuente: en el globo, cada fuente añade una pasada entera de recorte por fotograma */
-  const base={type:'FeatureCollection',features:[...pr.features.map(f=>({...f,properties:{...f.properties,k:'p'}})),
+  const base={type:'FeatureCollection',features:[...pr.features.map(f=>({...f,properties:{...f.properties,k:'p',t:lugares.get(f.properties.id).t}})),
     ...topo(lagos,'l','x').features.map((f,i)=>({...f,properties:{id:'_l'+i,k:'l'}})),
     ...bordes(mundo).features.map(f=>({...f,properties:{id:f.properties.p?'_bp':'_br',k:f.properties.p?'bp':'br'}}))]};
   const peq=paises.filter(p=>p.t<.45);
@@ -306,9 +306,10 @@ async function imagenBandera(id){
     return await abrirImagen(`iconos/grandes/${id}.webp`).then(i=>({i,x:0,y:0,w:264,h:198,p:4/3}),()=>abrirImagen('iconos/banderas.webp').then(i=>({i,x:n%16*88,y:(n>>4)*66,w:88,h:66,p:4/3})));
   }catch{return null}
 }
+const colores=T=>T.marcas||[aj.c1,aj.c2,aj.c3];
 /* colores de las capas p (países) y r (regiones) según el tema: [color p, opacidad p, color r, opacidad r] */
 function relleno(T,v,visto){
-  const est=(no,f=c=>c)=>porEstado(no,f(aj.c1),f(aj.c2),f(aj.c3)),suave=c=>mezcla(T.tierra,c,.22),sel=['boolean',['feature-state','sel'],false];
+  const est=(no,f=c=>c)=>porEstado(no,...colores(T).map(f)),suave=c=>mezcla(T.tierra,c,.22),sel=['boolean',['feature-state','sel'],false];
   const R=v==='regiones',marcada=['case',['>',e,0],1,0],ids=t=>[...visto].filter(([i])=>lugares.get(i).tipo===t);
   if(T.tipo==='rascar'){
     const col=(l,rep)=>l.length?['match',['get','id'],...l.flatMap(([i,s])=>[i,s===3?aj.c3:s===2?ORO:rep.get(i)||ORO]),T.tierra]:T.tierra;
@@ -316,11 +317,7 @@ function relleno(T,v,visto){
     mapa.setPaintProperty('foil','fill-opacity',['case',tapado,1,['any',['==',e,1],['==',e,2]],v==='mundo'?0:.7,['==',e,3],.5,1]);
     return[col(ids('p'),vivo(mundoTopo,'p','k')),1,R?col(ids('r'),vivo(mundoTopo,'r','i')):T.tierra,['case',tapado,0,['==',e,3],.6,['>',e,0],1,0]];
   }
-  if(T.tipo==='satelite'){
-    /* lo visitado, a la luz; lo demás, en penumbra. De cerca la foto se vería borrosa y pasa a colores lisos */
-    const cerca=(a,b)=>['interpolate',['linear'],['zoom'],6,a,7.2,b],luz=porEstado('#0a1226','#ffffff','#5fe0d2',aj.c3),op=porEstado(R?.45:.62,.06,.36,.5);
-    return[cerca(luz,R?T.tierra:est(T.tierra)),cerca(R?porEstado(.36,0,0,.2):op,1),cerca(luz,est(T.tierra)),cerca(op,marcada)];
-  }
+  if(T.tipo==='puntos')ponerPuntos(mapa,ids('p').map(([i])=>i));
   if(T.tipo==='banderas'){
     const c=porEstado(T.tierra,T.tierra,T.tierra,mezcla(T.tierra,aj.c3,.6));
     /* las regiones sin bandera propia van de color */
@@ -338,7 +335,7 @@ function vestir(T){ // líneas y letras del tema
   P('bp','line-color',L);P('bp','line-opacity',T.lineaOp||.9);P('bp','line-width',['interpolate',['linear'],['zoom'],1,.85*w,4,1.5*w,9,2.3*w]);
   P('br','line-color',L);P('br','line-opacity',(T.lineaOp||.9)*.72);
   for(const k in letras){P(k,'text-color',T.texto||letras[k][0]);P(k,'text-halo-color',T.borde||letras[k][1])}
-  P('mares','text-color',T.mares||'#ffffff');P('lagos','fill-opacity',T.tipo==='satelite'?['interpolate',['linear'],['zoom'],6,0,7.2,1]:1);
+  P('mares','text-color',T.mares||'#ffffff');
 }
 let vestido;
 function pintar(){
@@ -346,7 +343,7 @@ function pintar(){
   colocarHalo();
   const T=TEMAS[aj.tema],v=aj.vista,visto=new Map();
   montar(mapa,T.tipo);if(vestido!==T){vestido=T;vestir(T)}
-  for(const[id,s]of ef)if(!aj.ocultos.includes(s)&&(!anio||enAnio(id,s)))visto.set(id,s);
+  for(const[id,s]of ef)if(!anio||enAnio(id,s))visto.set(id,s);
   for(const id of new Set([...pintado.keys(),...visto.keys()])){
     const s=visto.get(id)||0,l=lugares.get(id);if(pintado.get(id)===s||l.tipo==='c')continue;
     mapa.setFeatureState({source:l.tipo,id},{e:s});
@@ -355,27 +352,27 @@ function pintar(){
   pintado=visto;
   const[pc,po,rc,ro]=relleno(T,v,visto);
   mapa.setPaintProperty('p','fill-color',pc);mapa.setPaintProperty('p','fill-opacity',po);
-  mapa.setPaintProperty('pq','circle-color',T.tipo==='rascar'?pc:porEstado(T.tipo==='satelite'?'#55617a':T.tierra,aj.c1,aj.c2,aj.c3));
+  mapa.setPaintProperty('pq','circle-color',T.tipo==='rascar'?pc:porEstado(T.tierra,...colores(T)));
   for(const k of['circle-opacity','circle-stroke-opacity'])mapa.setPaintProperty('pq',k,['interpolate',['linear'],['zoom'],2.6,['case',['>',e,0],1,0],3.2,1]);
   mapa.setPaintProperty('r','fill-color',rc);
   mapa.setLayoutProperty('r','visibility',v==='regiones'?'visible':'none');
   mapa.setPaintProperty('r','fill-opacity',v==='regiones'?ro:0);
   mapa.setLayoutProperty('br','visibility',v==='regiones'?'visible':'none');
   mapa.setLayerZoomRange('br',2.6,24);
-  mapa.setLayoutProperty('nr','visibility',v==='regiones'&&aj.nombres?'visible':'none');
+  mapa.setLayoutProperty('nr','visibility',v==='regiones'?'visible':'none');
   mapa.setPaintProperty('mar','background-color',T.mar);mapa.setPaintProperty('lagos','fill-color',T.mar);
   const mas=v==='ciudades'?2:0;
   const libre=['!',['in',['get','id'],['literal',v==='ciudades'?[...visto.keys()].filter(i=>i[0]==='c'):[]]]],hasta=n=>['all',['<=',['get','r'],n],libre];
   mapa.setFilter('c',['step',['zoom'],hasta(mas-1),1.8,hasta(mas),3,hasta(1+mas),4,hasta(3+mas),5,hasta(6+mas),6,libre]);
   const puestas=v==='ciudades'?[...visto.keys()].filter(i=>lugares.get(i).tipo==='c'):[];
-  mapa.setLayoutProperty('c','visibility',aj.ciudades||v==='ciudades'?'visible':'none');
-  mapa.setLayoutProperty('np','visibility',aj.nombres?'visible':'none');mapa.setLayoutProperty('mares','visibility',aj.nombres?'visible':'none');
+  
+  
   mapa.getSource('cm').setData(puntos(puestas.map(i=>lugares.get(i)),l=>({e:visto.get(l.id),r:l.rango})));
   mapa.setPaintProperty('sel','line-color',colorSel(sel));
   mapa.setPaintProperty('cd','circle-color',['match',['get','e'],1,aj.c1,2,aj.c2,aj.c3]);
 }
 /* contorno blanco del lugar abierto; sobre un fondo claro, del color de los botones */
-const colorSel=id=>TEMAS[aj.tema].tipo==='satelite'||pintado.has(id)&&!(TEMAS[aj.tema].tipo==='banderas')?'#fff':TEMAS[aj.tema].boton;
+const colorSel=id=>TEMAS[aj.tema].tipo==='puntos'||pintado.has(id)&&!(TEMAS[aj.tema].tipo==='banderas')?'#fff':TEMAS[aj.tema].boton;
 let sel=null;
 function seleccionar(id){
   if(!listo||sel===id)return;
@@ -708,36 +705,29 @@ function editarViaje(id,lugs=[]){
   abrir(f,{alta:true,velo:true});
 }
 
-/* vista del mapa, filtro y tema */
+/* vista del mapa y temas */
 const VISTAS={mundo:'Mundo',ciudades:'Ciudades',regiones:'Regiones'};
 function cambiar(c){aj={...aj,...c};salvar([['ajustes',aj]]);tematizar();refrescar()}
 function verVista(){
   abrir(()=>({flota:`<span class="seg" role="group" aria-label="Forma del mapa"><button data-plano="1" aria-pressed="${aj.plano}">2D</button><button data-plano="" aria-pressed="${!aj.plano}">3D</button></span>`,
-    html:`<div class="cabeza"><div><h2>Vista del mapa</h2></div><button class="ficha-b" id="filtro">${ic.ajustes}Filtro</button><button class="ficha-b" id="anios">${ic.play}Año a año</button></div>
+    html:`<div class="cabeza"><div><h2>Vista del mapa</h2></div><button class="ficha-b" id="temas">${ic.tema}Temas</button><button class="ficha-b" id="anios">${ic.play}Año a año</button></div>
     <div class="vistas">${Object.entries(VISTAS).map(([k,n])=>`<button data-v="${k}" aria-pressed="${aj.vista===k}"><i>${ic[k]}</i>${n}</button>`).join('')}</div>`,
     al(e){
       e.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ponerVista(b.dataset.v);dibujarHoja();setTimeout(()=>{if(pila.at(-1)?.clase==='vista')cerrarHoja()},180)});
       e.querySelectorAll('[data-plano]').forEach(b=>b.onclick=()=>{cambiar({plano:!!b.dataset.plano});mapa?.setProjection({type:aj.plano?'mercator':'globe'})});
-      e.querySelector('#filtro').onclick=verFiltro;e.querySelector('#anios').onclick=()=>{cerrarHoja();abrirAnios()};
+      e.querySelector('#temas').onclick=verTemas;e.querySelector('#anios').onclick=()=>{cerrarHoja();abrirAnios()};
     }}),{limpia:true,clase:'vista'});
 }
-/* galería de temas: tres por fila, así que cabe cualquier número */
-const temasHtml=()=>`<div class="sec" id="los-temas"><h3>Temas</h3><div class="temas">${Object.entries(TEMAS).map(([k,t])=>`<button data-t="${k}" aria-pressed="${aj.tema===k}"><i style="--f:${t.espacio};background-image:url(iconos/temas/${k}.webp)"></i>${t.n}</button>`).join('')}</div></div>
-  <div class="sec"><h3>Colores de las marcas</h3><div>${[1,2,3].map(k=>`<label class="opcion">${ESTADO[k]}<input type="color" data-c="c${k}" value="${aj['c'+k]}"></label>`).join('')}</div>
-  ${['rascar','banderas'].includes(TEMAS[aj.tema].tipo)?`<p class="sub">En el tema ${TEMAS[aj.tema].n}, los sitios visitados llevan ${TEMAS[aj.tema].tipo==='rascar'?'colores propios':'su bandera'}.</p>`:''}
-  <button class="boton" id="fabrica">Volver a los colores originales</button></div>`;
-function verFiltro(aTemas){
-  abrir(()=>({titulo:'Filtro',html:`<div>${[1,2,3].map(k=>`<label class="opcion">${ESTADO[k]}<input type="checkbox" data-o="${k}" ${aj.ocultos.includes(k)?'':'checked'}></label>`).join('')}
-    <label class="opcion">Nombres de países y regiones<input type="checkbox" data-a="nombres" ${aj.nombres?'checked':''}></label><label class="opcion">Ciudades sin marcar<input type="checkbox" data-a="ciudades" ${aj.ciudades?'checked':''}></label></div>
-    <div class="sec"><h3>Ir a</h3><div class="fichas">${Object.entries(CONT).map(([k,n])=>`<button class="ficha" data-ir="${k}">${n}</button>`).join('')}</div></div>${temasHtml()}`,
-    al(e,nueva){
-      e.querySelectorAll('[data-o]').forEach(i=>i.onchange=()=>cambiar({ocultos:i.checked?aj.ocultos.filter(x=>x!=i.dataset.o):[...aj.ocultos,+i.dataset.o]}));
-      e.querySelectorAll('[data-a]').forEach(i=>i.onchange=()=>cambiar({[i.dataset.a]:i.checked}));
-      e.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>irContinente(b.dataset.ir));
-      e.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cambiar({tema:b.dataset.t});if(TEMAS[b.dataset.t].tipo==='satelite')guardarFoto()});
+/* temas, tres por fila para que quepa cualquier número, y colores de las marcas */
+function verTemas(){
+  abrir(()=>({titulo:'Temas',html:`<div class="temas">${Object.entries(TEMAS).map(([k,t])=>`<button data-t="${k}" aria-pressed="${aj.tema===k}"><i style="--f:${t.espacio};background-image:url(iconos/temas/${k}.webp)"></i>${t.n}</button>`).join('')}</div>
+    <div class="sec"><h3>Colores de las marcas</h3><div>${[1,2,3].map(k=>`<label class="opcion">${ESTADO[k]}<input type="color" data-c="c${k}" value="${aj['c'+k]}"></label>`).join('')}</div>
+    ${TEMAS[aj.tema].tipo?`<p class="sub">En el tema ${TEMAS[aj.tema].n}, los sitios visitados llevan ${TEMAS[aj.tema].tipo==='banderas'?'su bandera':'colores propios'}.</p>`:''}
+    <button class="boton" id="fabrica">Volver a los colores originales</button></div>`,
+    al(e){
+      e.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>cambiar({tema:b.dataset.t}));
       e.querySelectorAll('[data-c]').forEach(i=>i.onchange=()=>cambiar({[i.dataset.c]:i.value}));
       e.querySelector('#fabrica').onclick=()=>cambiar({c1:FABRICA.c1,c2:FABRICA.c2,c3:FABRICA.c3});
-      if(nueva&&aTemas===true)e.querySelector('#los-temas').scrollIntoView();
     }}));
 }
 function irContinente(k){const[x,y,z]=ENCUADRE[k];cerrarHoja();irA('mapa');mapa?.easeTo({center:[x,y],zoom:z-.35,duration:1000})}
@@ -889,8 +879,8 @@ function verSello(p){
 function verAjustes(){
   abrir(()=>({titulo:'Ajustes',html:`<button class="boton" id="a-tema">${ic.tema}Temas y colores</button>
     <div class="sec"><h3>Copia de seguridad</h3><p class="sub">Tus viajes se guardan solo en este dispositivo. Descarga una copia de vez en cuando.</p><button class="boton pri" id="a-baja">Descargar copia</button><label class="boton">Restaurar una copia<input class="oculto" type="file" id="a-sube" accept="application/json,.json"></label></div>
-    <p class="sub">Mapas: geoBoundaries (CC BY 4.0), Natural Earth, © colaboradores de OpenStreetMap (ODbL, costas de las islas) y Unicode CLDR. Banderas: flag-icons, iso3166-flags y KGeography. Satélite: NASA Earth Observatory (Blue Marble), por FreeTiler.</p>`,
-    al(e){e.querySelector('#a-tema').onclick=()=>verFiltro(true);e.querySelector('#a-baja').onclick=descargar;e.querySelector('#a-sube').onchange=ev=>{const f=ev.target.files[0];if(f)restaurar(f)}}}),{limpia:true,velo:true});
+    <p class="sub">Mapas: geoBoundaries (CC BY 4.0), Natural Earth, © colaboradores de OpenStreetMap (ODbL, costas de las islas) y Unicode CLDR. Banderas: flag-icons, iso3166-flags y KGeography.</p>`,
+    al(e){e.querySelector('#a-tema').onclick=verTemas;e.querySelector('#a-baja').onclick=descargar;e.querySelector('#a-sube').onchange=ev=>{const f=ev.target.files[0];if(f)restaurar(f)}}}),{limpia:true,velo:true});
 }
 async function descargar(){
   const t=JSON.stringify({app:'mundi',version:1,fecha:new Date().toISOString(),marcas:Object.fromEntries(marcas),viajes:Object.fromEntries(viajes),fechas:Object.fromEntries(fechas),ajustes:aj},null,1);
@@ -966,6 +956,5 @@ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWo
     await Promise.all([500,600,700].map(p=>document.fonts.load(`${p} 16px Figtree`,'aÁłš'))).catch(()=>{});
     await crearMapa(await mapas[0],await mapas[1]);
     if(!$('#vista-pasaporte').hidden)verPasaporte(true);
-    if(TEMAS[aj.tema].tipo==='satelite')setTimeout(guardarFoto,4000);
   }catch(x){console.error(x);$('#cargando').classList.add('fallo');$('#cargando p').textContent='No se ha podido cargar el mapa. Cierra la app y vuelve a abrirla.'}
 }

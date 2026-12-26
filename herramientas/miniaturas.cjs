@@ -5,7 +5,7 @@ const{chromium}=require('playwright'),fs=require('fs'),R=__dirname+'/../';
   await p.route('**/app.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(R+'app.js','utf8')+';window.__m=()=>mapa;window.__c=cambiar;window.__T=TEMAS'}));
   const espera=()=>p.waitForFunction(()=>document.querySelector('#cargando').hidden,null,{timeout:60000});
   await p.goto('http://localhost:8123/');await espera();
-  await p.evaluate(async()=>{const m=await import('./almacen.js'),L='ES FR IT DE GB PT MA EG NO TR ZA CI GR NG PL'.split(' ');await m.guardar([...L.map(x=>['marca/'+x,{e:1,t:1}]),['marca/KE',{e:3,t:1}],['marca/CD',{e:3,t:1}],['marca/DZ',{e:2,t:1}],['ajustes',{nombres:false}]])});
+  await p.evaluate(async()=>{const m=await import('./almacen.js'),L='ES FR IT DE GB PT MA EG NO TR ZA CI GR NG PL'.split(' ');await m.guardar([...L.map(x=>['marca/'+x,{e:1,t:1}]),['marca/KE',{e:3,t:1}],['marca/CD',{e:3,t:1}],['marca/DZ',{e:2,t:1}]])});
   await p.reload();await espera();fs.mkdirSync(R+'iconos/temas',{recursive:true});
   const temas=process.argv.slice(2).length?process.argv.slice(2):await p.evaluate(()=>Object.keys(__T));
   for(const t of temas){

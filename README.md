@@ -16,4 +16,3 @@ Lo que se marca se guarda solo en el dispositivo (IndexedDB). Este repositorio n
 - Banderas de regiones: [iso3166-flags](https://github.com/amckenna41/iso3166-flags) (MIT, imágenes de Wikimedia Commons) y los escudos de [KGeography](https://invent.kde.org/education/kgeography).
 - Nombres en español: Unicode CLDR y Natural Earth.
 - Mapa: [MapLibre GL JS](https://maplibre.org) (BSD de 3 cláusulas). Letra: Figtree (OFL). Banderas: [flag-icons](https://github.com/lipis/flag-icons) (MIT), reunidas con `herramientas/banderas.cjs`.
-- Tema Satélite: Blue Marble, de [NASA Earth Observatory](https://earthobservatory.nasa.gov), por [FreeTiler.com](https://www.npmjs.com/package/@freetiler/nasa-bluemarble) (MIT).

@@ -20,4 +20,6 @@ Tras `lugares.py` hay que devolver a mano dos ciudades a su región: Diekirch a 
 
 ## Temas
 
-Cada tema es una entrada de `TEMAS` en `temas.js` (los especiales, con `tipo`, se montan ahí mismo y se colorean en `relleno`, en `app.js`). `miniaturas.cjs` dibuja su miniatura en `iconos/temas/`, que hay que añadir a la lista de `sw.js`. `satelite.py` prepara `fondos/sat/` (NASA Blue Marble, del paquete npm `@freetiler/nasa-bluemarble`) y `banderas-grandes.cjs` y `banderas-regiones.cjs`, las banderas de `iconos/grandes/`. Estas imágenes no se descargan al instalar: se guardan la primera vez que se usa su tema (caché `FONDOS` en `sw.js`).
+Cada tema es una entrada de `TEMAS` en `temas.js` (los especiales, con `tipo`, se montan ahí mismo y se colorean en `relleno`, en `app.js`). `miniaturas.cjs` dibuja su miniatura en `iconos/temas/`, que hay que añadir a la lista de `sw.js`. `banderas-grandes.cjs` y `banderas-regiones.cjs` preparan las banderas de `iconos/grandes/`, que no se descargan al instalar: se guardan la primera vez que se usa su tema (caché `FONDOS` en `sw.js`).
+
+`diminutos.py` rehace el contorno de Vaticano, Mónaco y Gibraltar directamente sobre `datos/mundo.json`; hay que pasarlo después de `final.py`.
