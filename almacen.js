@@ -1,6 +1,6 @@
 /* Memoria de la app: todo se guarda en este dispositivo (IndexedDB). Nada se envía a internet.
    No cambies el nombre de la base, del almacén ni de las claves: los datos ya guardados dependen de ellos.
-   Claves: "marca/<lugar>" → {e,t} · "viaje/<id>" → {n,d,h,l,x} · "ajustes" → {...} */
+   Claves: "marca/<lugar>" → {e,t} · "viaje/<id>" → {n,d,h,l,x} · "fecha/<lugar>" → "2019" o "2019-06" · "ajustes" → {...} */
 const promesa=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const base=new Promise((ok,no)=>{
   const r=indexedDB.open('mundi',1);

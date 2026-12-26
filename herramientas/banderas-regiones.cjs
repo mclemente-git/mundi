@@ -1,8 +1,8 @@
 // Junta las banderas de regiones en iconos/regiones/<país>.webp, en el orden de REGB (app.js).
-// Uso: node banderas-regiones.cjs <carpeta iso3166-2-flags de amckenna41/iso3166-flags> <carpeta norway de KGeography 19.08>
+// Uso: node banderas-regiones.cjs <carpeta iso3166-2-flags de amckenna41/iso3166-flags> <carpeta norway de KGeography 19.08> [regiones | grandes/r]
 const{chromium}=require('playwright'),fs=require('fs'),path=require('path');
 (async()=>{
-  const raiz=path.join(__dirname,'..'),[,,A,K]=process.argv;
+  const raiz=path.join(__dirname,'..'),[,,A,K,solo]=process.argv;
   const REGB=new Function(fs.readFileSync(raiz+'/app.js','utf8').match(/const REGB=\{[^}]+\};/)[0]+'return REGB')();
   /* códigos propios de la app (regiones que no traían el ISO) y su código en la colección */
   const otro={'ES-S':'ES-CB','NO-TROMS':'NO-54','MX-FEDERAL':'MX-CMX','BE-BRUSSELSHOOFDS':'BE-BRU','BE-WALLONNEGEWEST':'BE-WAL','GR-MONTEATHOS':'GR-69'};
@@ -23,8 +23,9 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path');
     const f=Object.keys(T).map(e=>`${A}/${pais}/${otro[i]||i}.${e}`).find(f=>fs.existsSync(f));if(!f)throw Error('falta '+i);
     return{s:`data:image/${T[f.split('.').pop()]};base64,`+fs.readFileSync(f).toString('base64'),campo:!!esc[i],cu,alta:pais==='LI',cuad:i==='NO-18'?'#ffdd00':i==='NO-50'?'#fff':''};
   });
-  const u=await p.evaluate(async src=>{
-    const W=88,H=66,N=8,c=document.createElement('canvas');c.width=W*N;c.height=H*Math.ceil(src.length/N);const x=c.getContext('2d');
+  for(const[ancho,carpeta]of[[88,'regiones'],[264,'grandes/r']]){ // grandes: las del tema Banderas
+  const u=await p.evaluate(async([src,W])=>{
+    const H=W*.75,N=8,c=document.createElement('canvas');c.width=W*N;c.height=H*Math.ceil(src.length/N);const x=c.getContext('2d');
     for(const[i,{s,campo,cuad,cu,alta}]of src.entries()){
       const m=new Image();m.src=s;await m.decode();const X=i%N*W,Y=(i/N|0)*H,r=(m.naturalWidth||3)/(m.naturalHeight||2);
       x.fillStyle=cuad||'#fff';x.fillRect(X,Y,W,H);
@@ -46,8 +47,10 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path');
       }
     }
     return c.toDataURL('image/webp',.88);
-  },src);
-  fs.writeFileSync(`${raiz}/iconos/regiones/${pais}.webp`,Buffer.from(u.split(',')[1],'base64'));total+=src.length;
+  },[src,ancho]);
+  if(!solo||solo===carpeta){fs.mkdirSync(`${raiz}/iconos/${carpeta}`,{recursive:true});fs.writeFileSync(`${raiz}/iconos/${carpeta}/${pais}.webp`,Buffer.from(u.split(',')[1],'base64'))}
+  }
+  total+=src.length;
   }
   await b.close();console.log(total);
 })();

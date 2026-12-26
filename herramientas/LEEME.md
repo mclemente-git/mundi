@@ -17,3 +17,7 @@ Orden:
 `t2.cjs`, `t3.cjs` y `t4.cjs` son pruebas con Playwright contra `http://localhost:8123`; `icono.cjs` dibuja el logo (iconos y pantalla de inicio). `banderas-regiones.cjs` junta las banderas de regiones, una lámina por país, y `t7.cjs` comprueba la altura en iPhone y `cabe.cjs` que cada sitio elegido cabe en pantalla.
 
 Tras `lugares.py` hay que devolver a mano dos ciudades a su región: Diekirch a `LU-DI` y Victoria a `SC-22`.
+
+## Temas
+
+Cada tema es una entrada de `TEMAS` en `temas.js` (los especiales, con `tipo`, se montan ahí mismo y se colorean en `relleno`, en `app.js`). `miniaturas.cjs` dibuja su miniatura en `iconos/temas/`, que hay que añadir a la lista de `sw.js`. `satelite.py` prepara `fondos/sat/` (NASA Blue Marble, del paquete npm `@freetiler/nasa-bluemarble`) y `banderas-grandes.cjs` y `banderas-regiones.cjs`, las banderas de `iconos/grandes/`. Estas imágenes no se descargan al instalar: se guardan la primera vez que se usa su tema (caché `FONDOS` en `sw.js`).

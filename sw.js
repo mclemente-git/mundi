@@ -1,13 +1,15 @@
 /* Permite abrir la app sin conexión. Sube VERSION en cada cambio para que llegue a los móviles. */
-const VERSION='13',CACHE='mundi-app-'+VERSION;
+const VERSION='14',CACHE='mundi-app-'+VERSION;
 /* los mapas y la biblioteca van aparte para no descargarlos otra vez en cada versión: sube este número solo si cambian */
 const PESADOS='mundi-mapas-2';
-const APP=['./','app.js','almacen.js','estilo.css','manifest.webmanifest','iconos/mapa-azul-180.png','iconos/mapa-azul-192.png','iconos/mapa-azul-512.png','iconos/banderas.webp','iconos/inicio.webp'];
+const APP=['./','app.js','temas.js','sellos.js','almacen.js','estilo.css','manifest.webmanifest','iconos/mapa-azul-180.png','iconos/mapa-azul-192.png','iconos/mapa-azul-512.png','iconos/banderas.webp','iconos/inicio.webp',...'noche marino burdeos carbon satelite rascar banderas'.split(' ').map(t=>`iconos/temas/${t}.webp`)];
 const MAPAS=['datos/mundo.json','datos/lagos.json','datos/lugares.json','lib/maplibre-gl.mjs','lib/maplibre-gl-worker.mjs','lib/maplibre-gl.css',
   ...[500,600,700,800].flatMap(n=>[`fuentes/figtree-latin-${n}-normal.woff2`,`fuentes/figtree-latin-ext-${n}-normal.woff2`])];
 /* banderas de regiones, también aparte: sube este número si se rehacen las láminas */
 const BANDERAS='mundi-banderas-1',LAMINAS='ES FR NO US IT MD MX AD AL AT BA BE BY CH CZ DE DK EE FI GB GR HR HU LI LT LV ME NL PL PT RO RS RU SE SK SM UA'.split(' ').map(c=>`iconos/regiones/${c}.webp`);
-const cajon=u=>/\/(datos|lib|fuentes)\//.test(u.pathname)?PESADOS:/\/iconos\/regiones\//.test(u.pathname)?BANDERAS:CACHE;
+/* fotos y banderas grandes de los temas: se guardan la primera vez que se usan. Sube este número si se rehacen */
+const FONDOS='mundi-fondos-1',fondo=u=>/\/(fondos|iconos\/grandes)\//.test(u.pathname);
+const cajon=u=>fondo(u)?FONDOS:/\/(datos|lib|fuentes)\//.test(u.pathname)?PESADOS:/\/iconos\/regiones\//.test(u.pathname)?BANDERAS:CACHE;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   for(const[n,l]of[[PESADOS,MAPAS],[BANDERAS,LAMINAS]]){
     const m=await caches.open(n);
@@ -17,7 +19,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k.startsWith('mundi-')&&![CACHE,PESADOS,BANDERAS].includes(k))await caches.delete(k);
+  for(const k of await caches.keys())if(k.startsWith('mundi-')&&![CACHE,PESADOS,BANDERAS,FONDOS].includes(k))await caches.delete(k);
   await self.clients.claim();
 })()));
 self.addEventListener('fetch',e=>{
@@ -25,6 +27,8 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;
   e.respondWith((async()=>{
     const c=await caches.open(cajon(u));
-    return await c.match(e.request.mode==='navigate'?'./':e.request,{ignoreSearch:true})||fetch(e.request);
+    const hay=await c.match(e.request.mode==='navigate'?'./':e.request,{ignoreSearch:true});if(hay)return hay;
+    const r=await fetch(e.request);if(r.ok&&fondo(u))e.waitUntil(c.put(e.request,r.clone()));
+    return r;
   })());
 });
