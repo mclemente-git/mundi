@@ -1,6 +1,6 @@
 import{leerTodo,guardar}from'./almacen.js';
 import*as ML from'./lib/maplibre-gl.mjs';
-import{TEMAS,ORO,e,porEstado,vivo,montar,ponerBanderas,ponerPuntos,prepararTemas,rascar,listaRasca}from'./temas.js';
+import{TEMAS,ORO,e,porEstado,vivo,montar,ponerBanderas,ponerPuntos,prepararTemas,guardarFoto,rascar,listaRasca}from'./temas.js';
 import{sello}from'./sellos.js';
 ML.setWorkerUrl(new URL('lib/maplibre-gl-worker.mjs',import.meta.url).href);
 
@@ -204,7 +204,7 @@ function encuadreInicial(){
 async function crearMapa(mundo,lagos){
   const T=TEMAS[aj.tema];
   /* el zoom del globo depende de la latitud: a 38° la esfera se ve 1/cos(38°) veces mayor */
-  prepararTemas(ML,{traza:id=>formas.get(id)?.geometry,imagen:imagenBandera});
+  prepararTemas(ML,{traza:id=>formas.get(id)?.geometry,origen:origenBandera});
   const z=encuadreInicial()+Math.log2(Math.cos(38*Math.PI/180));
   const pr=topo(mundo,'p','k'),rr=topo(mundo,'r','i');mundoTopo=mundo;
   for(const f of[...pr.features,...rr.features])formas.set(f.properties.id,f);
@@ -295,16 +295,10 @@ function colocarHalo(){
   const t=`translate3d(${c.x}px,${c.y}px,0) scale(${r/200})`;
   halo.style.transform=sombra.style.transform=t;
 }
-/* la bandera grande de un lugar y, si no hay conexión, la pequeña */
-const laminas=new Map();
-const abrirImagen=u=>{if(!laminas.has(u)){const p=(async()=>{const r=await fetch(u);if(!r.ok)throw Error(u);return createImageBitmap(await r.blob())})();laminas.set(u,p);p.catch(()=>laminas.delete(u))}return laminas.get(u)};
-async function imagenBandera(id){
-  const r=nReg.get(id);
-  try{
-    if(r){const trozo=(i,w,h)=>({i,x:r.i%8*w,y:(r.i>>3)*h,w,h,p:r.q?1:4/3});return await abrirImagen(`iconos/grandes/r/${r.c}.webp`).then(i=>trozo(i,264,198),()=>abrirImagen(`iconos/regiones/${r.c}.webp`).then(i=>trozo(i,88,66)))}
-    const n=nBandera.get(id);
-    return await abrirImagen(`iconos/grandes/${id}.webp`).then(i=>({i,x:0,y:0,w:264,h:198,p:4/3}),()=>abrirImagen('iconos/banderas.webp').then(i=>({i,x:n%16*88,y:(n>>4)*66,w:88,h:66,p:4/3})));
-  }catch{return null}
+/* de qué lámina y de qué trozo sale la bandera de un lugar: la grande y, si no hay conexión, la pequeña */
+function origenBandera(id){
+  const r=nReg.get(id),n=nBandera.get(id),o=(u,c,f,w,h,p=4/3)=>({u,x:c*w,y:f*h,w,h,p});
+  return r?[['grandes/r',264,198],['regiones',88,66]].map(([d,w,h])=>o(`iconos/${d}/${r.c}.webp`,r.i%8,r.i>>3,w,h,r.q?1:4/3)):[o(`iconos/grandes/${id}.webp`,0,0,264,198),o('iconos/banderas.webp',n%16,n>>4,88,66)];
 }
 const colores=T=>T.marcas||[aj.c1,aj.c2,aj.c3];
 /* colores de las capas p (países) y r (regiones) según el tema: [color p, opacidad p, color r, opacidad r] */
@@ -316,6 +310,11 @@ function relleno(T,v,visto){
     const tapado=['boolean',['feature-state','k'],false];
     mapa.setPaintProperty('foil','fill-opacity',['case',tapado,1,['any',['==',e,1],['==',e,2]],v==='mundo'?0:.7,['==',e,3],.5,1]);
     return[col(ids('p'),vivo(mundoTopo,'p','k')),1,R?col(ids('r'),vivo(mundoTopo,'r','i')):T.tierra,['case',tapado,0,['==',e,3],.6,['>',e,0],1,0]];
+  }
+  if(T.tipo==='satelite'){
+    /* lo visitado, a la luz; lo demás, en penumbra. De cerca la foto se vería borrosa y pasa a colores lisos */
+    const cerca=(a,b)=>['interpolate',['linear'],['zoom'],6,a,7.2,b],luz=porEstado('#0a1226','#ffffff','#5fe0d2',aj.c3),op=porEstado(R?.45:.62,.06,.36,.5);
+    return[cerca(luz,R?T.tierra:est(T.tierra)),cerca(R?porEstado(.36,0,0,.2):op,1),cerca(luz,est(T.tierra)),cerca(op,marcada)];
   }
   if(T.tipo==='puntos')ponerPuntos(mapa,ids('p').map(([i])=>i));
   if(T.tipo==='banderas'){
@@ -331,11 +330,13 @@ function relleno(T,v,visto){
 let pintado=new Map(),letras;
 function vestir(T){ // líneas y letras del tema
   letras??=Object.fromEntries(['np','nr','c','cm'].map(k=>[k,['text-color','text-halo-color'].map(q=>mapa.getPaintProperty(k,q))]));
+  /* los temas con imágenes o texturas pintan cada punto varias veces: con algo menos de resolución se mueven mucho más sueltos */
+  const pr=Math.min(devicePixelRatio||1,T.tipo?2.25:3);if(Math.abs(mapa.getPixelRatio()-pr)>.01)mapa.setPixelRatio(pr);
   const L=T.linea||'#28304f',w=T.lineaAncho||1,P=(k,q,x)=>mapa.setPaintProperty(k,q,x);
   P('bp','line-color',L);P('bp','line-opacity',T.lineaOp||.9);P('bp','line-width',['interpolate',['linear'],['zoom'],1,.85*w,4,1.5*w,9,2.3*w]);
   P('br','line-color',L);P('br','line-opacity',(T.lineaOp||.9)*.72);
   for(const k in letras){P(k,'text-color',T.texto||letras[k][0]);P(k,'text-halo-color',T.borde||letras[k][1])}
-  P('mares','text-color',T.mares||'#ffffff');
+  P('mares','text-color',T.mares||'#ffffff');P('lagos','fill-opacity',T.tipo==='satelite'?['interpolate',['linear'],['zoom'],6,0,7.2,1]:1);
 }
 let vestido;
 function pintar(){
@@ -352,7 +353,7 @@ function pintar(){
   pintado=visto;
   const[pc,po,rc,ro]=relleno(T,v,visto);
   mapa.setPaintProperty('p','fill-color',pc);mapa.setPaintProperty('p','fill-opacity',po);
-  mapa.setPaintProperty('pq','circle-color',T.tipo==='rascar'?pc:porEstado(T.tierra,...colores(T)));
+  mapa.setPaintProperty('pq','circle-color',T.tipo==='rascar'?pc:porEstado(T.tipo==='satelite'?'#55617a':T.tierra,...colores(T)));
   for(const k of['circle-opacity','circle-stroke-opacity'])mapa.setPaintProperty('pq',k,['interpolate',['linear'],['zoom'],2.6,['case',['>',e,0],1,0],3.2,1]);
   mapa.setPaintProperty('r','fill-color',rc);
   mapa.setLayoutProperty('r','visibility',v==='regiones'?'visible':'none');
@@ -372,7 +373,7 @@ function pintar(){
   mapa.setPaintProperty('cd','circle-color',['match',['get','e'],1,aj.c1,2,aj.c2,aj.c3]);
 }
 /* contorno blanco del lugar abierto; sobre un fondo claro, del color de los botones */
-const colorSel=id=>TEMAS[aj.tema].tipo==='puntos'||pintado.has(id)&&!(TEMAS[aj.tema].tipo==='banderas')?'#fff':TEMAS[aj.tema].boton;
+const colorSel=id=>['puntos','satelite'].includes(TEMAS[aj.tema].tipo)||pintado.has(id)&&!(TEMAS[aj.tema].tipo==='banderas')?'#fff':TEMAS[aj.tema].boton;
 let sel=null;
 function seleccionar(id){
   if(!listo||sel===id)return;
@@ -722,10 +723,10 @@ function verVista(){
 function verTemas(){
   abrir(()=>({titulo:'Temas',html:`<div class="temas">${Object.entries(TEMAS).map(([k,t])=>`<button data-t="${k}" aria-pressed="${aj.tema===k}"><i style="--f:${t.espacio};background-image:url(iconos/temas/${k}.webp)"></i>${t.n}</button>`).join('')}</div>
     <div class="sec"><h3>Colores de las marcas</h3><div>${[1,2,3].map(k=>`<label class="opcion">${ESTADO[k]}<input type="color" data-c="c${k}" value="${aj['c'+k]}"></label>`).join('')}</div>
-    ${TEMAS[aj.tema].tipo?`<p class="sub">En el tema ${TEMAS[aj.tema].n}, los sitios visitados llevan ${TEMAS[aj.tema].tipo==='banderas'?'su bandera':'colores propios'}.</p>`:''}
+    ${TEMAS[aj.tema].tipo&&TEMAS[aj.tema].tipo!=='satelite'?`<p class="sub">En el tema ${TEMAS[aj.tema].n}, los sitios visitados llevan ${TEMAS[aj.tema].tipo==='banderas'?'su bandera':'colores propios'}.</p>`:''}
     <button class="boton" id="fabrica">Volver a los colores originales</button></div>`,
     al(e){
-      e.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>cambiar({tema:b.dataset.t}));
+      e.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cambiar({tema:b.dataset.t});if(TEMAS[aj.tema].tipo==='satelite')guardarFoto()});
       e.querySelectorAll('[data-c]').forEach(i=>i.onchange=()=>cambiar({[i.dataset.c]:i.value}));
       e.querySelector('#fabrica').onclick=()=>cambiar({c1:FABRICA.c1,c2:FABRICA.c2,c3:FABRICA.c3});
     }}));
@@ -879,7 +880,7 @@ function verSello(p){
 function verAjustes(){
   abrir(()=>({titulo:'Ajustes',html:`<button class="boton" id="a-tema">${ic.tema}Temas y colores</button>
     <div class="sec"><h3>Copia de seguridad</h3><p class="sub">Tus viajes se guardan solo en este dispositivo. Descarga una copia de vez en cuando.</p><button class="boton pri" id="a-baja">Descargar copia</button><label class="boton">Restaurar una copia<input class="oculto" type="file" id="a-sube" accept="application/json,.json"></label></div>
-    <p class="sub">Mapas: geoBoundaries (CC BY 4.0), Natural Earth, © colaboradores de OpenStreetMap (ODbL, costas de las islas) y Unicode CLDR. Banderas: flag-icons, iso3166-flags y KGeography.</p>`,
+    <p class="sub">Mapas: geoBoundaries (CC BY 4.0), Natural Earth, © colaboradores de OpenStreetMap (ODbL, costas de las islas) y Unicode CLDR. Banderas: flag-icons, iso3166-flags y KGeography. Satélite: NASA Earth Observatory (Blue Marble), por FreeTiler.</p>`,
     al(e){e.querySelector('#a-tema').onclick=verTemas;e.querySelector('#a-baja').onclick=descargar;e.querySelector('#a-sube').onchange=ev=>{const f=ev.target.files[0];if(f)restaurar(f)}}}),{limpia:true,velo:true});
 }
 async function descargar(){
@@ -956,5 +957,6 @@ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWo
     await Promise.all([500,600,700].map(p=>document.fonts.load(`${p} 16px Figtree`,'aÁłš'))).catch(()=>{});
     await crearMapa(await mapas[0],await mapas[1]);
     if(!$('#vista-pasaporte').hidden)verPasaporte(true);
+    if(TEMAS[aj.tema].tipo==='satelite')setTimeout(guardarFoto,4000);
   }catch(x){console.error(x);$('#cargando').classList.add('fallo');$('#cargando p').textContent='No se ha podido cargar el mapa. Cierra la app y vuelve a abrirla.'}
 }
