@@ -3,7 +3,7 @@ const{chromium}=require('playwright'),fs=require('fs'),R=__dirname+'/../';
 (async()=>{
   const b=await chromium.launch(),c=await b.newContext({viewport:{width:440,height:894},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage();
   await p.route('**/app.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(R+'app.js','utf8')+';window.__m=()=>mapa;window.__c=cambiar;window.__T=TEMAS'}));
-  const espera=()=>p.waitForFunction(()=>document.querySelector('#cargando').hidden,null,{timeout:60000});
+  const espera=async()=>{await p.waitForFunction(()=>document.querySelector('#cargando').hidden,null,{timeout:60000});await p.waitForTimeout(3000)}; // y a que el globo acabe de entrar
   await p.goto('http://localhost:8123/');await espera();
   await p.evaluate(async()=>{const m=await import('./almacen.js'),L='ES FR IT DE GB PT MA EG NO TR ZA CI GR NG PL'.split(' ');await m.guardar([...L.map(x=>['marca/'+x,{e:1,t:1}]),['marca/KE',{e:3,t:1}],['marca/CD',{e:3,t:1}],['marca/DZ',{e:2,t:1}]])});
   await p.reload();await espera();fs.mkdirSync(R+'iconos/temas',{recursive:true});

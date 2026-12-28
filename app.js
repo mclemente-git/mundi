@@ -213,7 +213,8 @@ async function crearMapa(mundo,lagos){
     ...topo(lagos,'l','x').features.map((f,i)=>({...f,properties:{id:'_l'+i,k:'l'}})),
     ...bordes(mundo).features.map(f=>({...f,properties:{id:f.properties.p?'_bp':'_br',k:f.properties.p?'bp':'br'}}))]};
   const peq=paises.filter(p=>p.t<.45);
-  mapa=new ML.Map({container:'mapa',center:[8,38],zoom:z,minZoom:.4,maxZoom:10,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxPitch:0,fadeDuration:120,renderWorldCopies:true,
+  const LNG=8,crece=!aj.plano&&!quieto();
+  mapa=new ML.Map({container:'mapa',center:[crece?LNG-GIRO:LNG,38],zoom:crece?Math.max(.4,z-1):z,minZoom:.4,maxZoom:10,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxPitch:0,fadeDuration:120,renderWorldCopies:true,
     canvasContextAttributes:{antialias:true},
     style:{version:8,projection:{type:aj.plano?'mercator':'globe'},
       sources:{
@@ -253,7 +254,27 @@ async function crearMapa(mundo,lagos){
   listo=true;
   mapa.on('click',tocar);mapa.on('render',colocarHalo);
   pintar();
-  const c=$('#cargando');setTimeout(()=>{c.classList.add('fuera');setTimeout(()=>c.hidden=true,450)},Math.max(0,1350-performance.now())); // que dé tiempo a que el mapa del logo se despliegue
+  await entrar(LNG,z);
+}
+/* La entrada: espera a que el logo se haya abierto y el primer dibujo esté completo, y entonces suelta la animación de estilo.css
+   mientras el globo gira y crece hasta su sitio (con la cámara: encogido con CSS se verían cortados los lados que no caben en la pantalla). Los nombres salen al pararse: en marcha parpadearían. */
+const GIRO=75,quieto=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+async function entrar(lng,zoom){
+  const app=$('#app'),c=$('#cargando'),esp=ms=>new Promise(r=>setTimeout(r,ms)),gira=!aj.plano&&!quieto();
+  const nombres=gira?['mares','np','nr','c','cd','cm'].map(k=>[k,mapa.getLayoutProperty(k,'visibility')||'visible']):[];
+  for(const[k]of nombres)mapa.setLayoutProperty(k,'visibility','none');
+  await Promise.all([Promise.race([new Promise(r=>mapa.once('idle',r)),esp(2500)]),...c.querySelector('.mapa i').getAnimations().map(a=>a.finished.catch(()=>{}))]);
+  const a=c.querySelector('.mapa').getBoundingClientRect(),b=lienzo.getBoundingClientRect();
+  c.style.setProperty('--al-globo',b.top+b.height/2-a.top-a.height*.45+'px');
+  app.classList.toggle('liso',aj.plano);app.classList.replace('espera','entra');
+  if(gira){
+    mapa.once('moveend',()=>{ // también si se toca el mapa a mitad de giro
+      const f=mapa._fadeDuration;mapa._fadeDuration=600;for(const[k,v]of nombres)mapa.setLayoutProperty(k,'visibility',v);
+      pintar();setTimeout(()=>mapa._fadeDuration=f,1500);
+    });
+    mapa.easeTo({center:[lng,38],zoom,duration:2500,easing:u=>1-(1-u**1.4)**3.2,essential:true});
+  }
+  setTimeout(()=>c.hidden=true,1150);setTimeout(()=>app.classList.remove('entra','liso'),2700);
 }
 function iconosMapa(){
   const k=Math.max(1,Math.ceil((devicePixelRatio||1)/2)); // los iconos se muestran a la mitad: así salen a la resolución de la pantalla
