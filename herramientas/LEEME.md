@@ -14,7 +14,7 @@ Orden:
 6. `final.py`: simplifica, con más detalle cuanto más pequeña es la isla, y escribe `datos/mundo.json`.
 7. `meta.py v`, `paises.mjs`, `lugares.py`: comprueba con ciudades y escribe `lugares.json`.
 
-`t2.cjs`, `t3.cjs` y `t4.cjs` son pruebas con Playwright contra `http://localhost:8123`; `icono.cjs` dibuja los iconos de la app; `entrada.cjs` saca de `mundo.json` el mapa ligero del globo de la entrada (`entrada.json`) y hay que repetirlo si cambian los límites de los países. `banderas-regiones.cjs` junta las banderas de regiones, una lámina por país, y `t7.cjs` comprueba la altura en iPhone y `cabe.cjs` que cada sitio elegido cabe en pantalla.
+`t2.cjs`, `t3.cjs` y `t4.cjs` son pruebas con Playwright contra `http://localhost:8123`; `icono.cjs` dibuja el logo (iconos y pantalla de inicio). `banderas-regiones.cjs` junta las banderas de regiones, una lámina por país, y `t7.cjs` comprueba la altura en iPhone y `cabe.cjs` que cada sitio elegido cabe en pantalla.
 
 Tras `lugares.py` hay que devolver a mano dos ciudades a su región: Diekirch a `LU-DI` y Victoria a `SC-22`.
 

@@ -2,7 +2,6 @@ import{leerTodo,guardar}from'./almacen.js';
 import*as ML from'./lib/maplibre-gl.mjs';
 import{TEMAS,ORO,e,porEstado,vivo,montar,ponerBanderas,ponerPuntos,prepararTemas,guardarFoto,rascar,listaRasca}from'./temas.js';
 import{sello}from'./sellos.js';
-import{entrar,visible,colores as coloresEntrada}from'./entrada.js';
 ML.setWorkerUrl(new URL('lib/maplibre-gl-worker.mjs',import.meta.url).href);
 
 const $=s=>document.querySelector(s);
@@ -214,8 +213,8 @@ async function crearMapa(mundo,lagos){
     ...topo(lagos,'l','x').features.map((f,i)=>({...f,properties:{id:'_l'+i,k:'l'}})),
     ...bordes(mundo).features.map(f=>({...f,properties:{id:f.properties.p?'_bp':'_br',k:f.properties.p?'bp':'br'}}))]};
   const peq=paises.filter(p=>p.t<.45);
-  const LNG=8;
-  mapa=new ML.Map({container:'mapa',center:[LNG,38],zoom:z,minZoom:.4,maxZoom:10,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxPitch:0,fadeDuration:120,renderWorldCopies:true,
+  const LNG=8,crece=!aj.plano&&!quieto();
+  mapa=new ML.Map({container:'mapa',center:[crece?LNG-GIRO:LNG,38],zoom:crece?Math.max(.4,z-1):z,minZoom:.4,maxZoom:10,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxPitch:0,fadeDuration:120,renderWorldCopies:true,
     canvasContextAttributes:{antialias:true},
     style:{version:8,projection:{type:aj.plano?'mercator':'globe'},
       sources:{
@@ -255,8 +254,27 @@ async function crearMapa(mundo,lagos){
   listo=true;
   mapa.on('click',tocar);mapa.on('render',colocarHalo);
   pintar();
-  await Promise.race([new Promise(r=>mapa.once('idle',r)),new Promise(r=>setTimeout(r,2500))]);
-  await entrar(()=>{colocarHalo();return medida},aj.plano);
+  await entrar(LNG,z);
+}
+/* La entrada: espera a que el logo se haya abierto, el nombre esté puesto y el primer dibujo esté completo, y entonces suelta la animación de estilo.css
+   mientras el globo gira y crece hasta su sitio (con la cámara: encogido con CSS se verían cortados los lados que no caben en la pantalla). Los nombres salen al pararse: en marcha parpadearían. */
+const GIRO=75,quieto=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+async function entrar(lng,zoom){
+  const app=$('#app'),c=$('#cargando'),esp=ms=>new Promise(r=>setTimeout(r,ms)),gira=!aj.plano&&!quieto();
+  const nombres=gira?['mares','np','nr','c','cd','cm'].map(k=>[k,mapa.getLayoutProperty(k,'visibility')||'visible']):[];
+  for(const[k]of nombres)mapa.setLayoutProperty(k,'visibility','none');
+  await Promise.all([Promise.race([new Promise(r=>mapa.once('idle',r)),esp(2500)]),...[...c.querySelectorAll('.mapa i:first-child,b s')].flatMap(e=>e.getAnimations()).map(a=>a.finished.catch(()=>{}))]);
+  const a=c.querySelector('.mapa').getBoundingClientRect(),b=lienzo.getBoundingClientRect();
+  c.style.setProperty('--al-globo',b.top+b.height/2-a.top-a.height*.45+'px');
+  app.classList.toggle('liso',aj.plano);app.classList.replace('espera','entra');
+  if(gira){
+    mapa.once('moveend',()=>{ // también si se toca el mapa a mitad de giro
+      const f=mapa._fadeDuration;mapa._fadeDuration=600;for(const[k,v]of nombres)mapa.setLayoutProperty(k,'visibility',v);
+      pintar();setTimeout(()=>mapa._fadeDuration=f,1500);
+    });
+    mapa.easeTo({center:[lng,38],zoom,duration:2500,easing:u=>1-(1-u**1.4)**3.2,essential:true});
+  }
+  setTimeout(()=>c.hidden=true,1150);setTimeout(()=>app.classList.remove('entra','liso'),2700);
 }
 function iconosMapa(){
   const k=Math.max(1,Math.ceil((devicePixelRatio||1)/2)); // los iconos se muestran a la mitad: así salen a la resolución de la pantalla
@@ -274,7 +292,6 @@ function iconosMapa(){
 }
 /* la esfera se ve en perspectiva: su radio en pantalla sale de la tangente desde la cámara */
 const halo=$('#halo'),sombra=$('#sombra'),lienzo=$('#mapa');
-let medida; // radio y centro del globo en la pantalla; los usa la entrada
 /* los nombres que caen junto al borde del globo se saldrían de la esfera: se apagan hasta que giran hacia el centro */
 const enBorde=new Set();let rotulos;
 function nombresAlBorde(m,d,R,r){
@@ -288,11 +305,10 @@ function nombresAlBorde(m,d,R,r){
 }
 function colocarHalo(){
   const z=mapa.getZoom(),ver=!aj.plano&&z<5.5;
-  if(!ver){halo.hidden=sombra.hidden=true;medida={r:lienzo.clientWidth*.54,x:lienzo.clientWidth/2,y:lienzo.clientHeight/2};return}
+  if(!ver){halo.hidden=sombra.hidden=true;return}
   /* se mide sobre el propio mapa, a 1° del centro, para que siempre vaya con el globo que se acaba de dibujar */
   const m=mapa.getCenter(),c=mapa.project(m),q=mapa.project([m.lng,m.lat+(m.lat>0?-1:1)]),a=Math.PI/180;
   const w=lienzo.clientWidth,h=lienzo.clientHeight,d=1.5*h,o=Math.hypot(q.x-c.x,q.y-c.y),R=o*d/(d*Math.sin(a)-o*(1-Math.cos(a))),r=d*R/Math.sqrt((d+R)**2-R**2);
-  medida={r,x:c.x,y:c.y,D:d};
   nombresAlBorde(m,d,R,r);
   /* cuando la esfera se sale de la pantalla ya no se ven, y a ese tamaño frenan el movimiento */
   const media=Math.hypot(w,h)/2;
@@ -344,13 +360,7 @@ function vestir(T){ // líneas y letras del tema
   P('mares','text-color',T.mares||'#ffffff');P('lagos','fill-opacity',T.tipo==='satelite'?['interpolate',['linear'],['zoom'],6,0,7.2,1]:1);
 }
 let vestido;
-/* la próxima entrada saldrá ya con estos colores y estos países */
-function pasarColores(){
-  const T=TEMAS[aj.tema],p={};for(const[id,s]of ef)if(lugares.get(id).tipo==='p')p[id]=s;
-  coloresEntrada({mar:T.mar,tierra:T.tierra,linea:T.linea||'#28304f',espacio:T.espacio,halo:T.halo||'#a88bff',halo2:T.halo||'#7f5cf0',c:T.tipo==='rascar'?[ORO,ORO,aj.c3]:colores(T),e:p});
-}
 function pintar(){
-  pasarColores();
   if(!listo)return;
   colocarHalo();
   const T=TEMAS[aj.tema],v=aj.vista,visto=new Map();
@@ -961,11 +971,10 @@ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWo
 {
   const traer=async u=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);return r.json()};
   try{
-    await visible;
     const mapas=[traer('datos/mundo.json'),traer('datos/lagos.json')];mapas.forEach(p=>p.catch(()=>{}));
     cargarLugares(await traer('datos/lugares.json'));
     await leerDatos().catch(x=>{console.error(x);avisar('Este navegador no deja guardar datos: lo que marques se perderá al cerrar.')});
-    tematizar();pasarColores();
+    tematizar();
     await Promise.all([500,600,700].map(p=>document.fonts.load(`${p} 16px Figtree`,'aÁłš'))).catch(()=>{});
     await crearMapa(await mapas[0],await mapas[1]);
     if(!$('#vista-pasaporte').hidden)verPasaporte(true);

@@ -13,8 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/mapa-azul-192.png">
 <link rel="apple-touch-icon" href="iconos/mapa-azul-180.png">
-<link rel="modulepreload" href="entrada.js">
-<link rel="modulepreload" href="globo.js">
+<link rel="preload" as="image" href="iconos/inicio.webp">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="stylesheet" href="estilo.css">
 </head><body>
@@ -35,8 +34,7 @@
 <div id="velo" hidden></div>
 <section id="hoja" class="hoja" role="dialog" aria-modal="false" tabindex="-1" hidden></section>
 <div id="aviso" role="status" hidden></div>
-<div id="cargando" role="status"><svg class="pie" viewBox="-170 -150 340 440" aria-hidden="true"><defs><linearGradient id="pg"><stop stop-color="#cdbdf0"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#a893dc"/></linearGradient><radialGradient id="ps"><stop stop-color="#0d022e" stop-opacity=".56"/><stop offset="1" stop-color="#0d022e" stop-opacity="0"/></radialGradient></defs><ellipse cy="266" rx="150" ry="24" fill="url(#ps)"/><path d="M-8 133H8Q9 225 34 241H-34Q-9 225-8 133z" fill="url(#pg)"/><ellipse cy="255" rx="82" ry="17" fill="#8f79cc"/><ellipse cy="247" rx="82" ry="17" fill="url(#pg)"/><g transform="rotate(23.5)" fill="none" stroke-linecap="round"><path d="M0-133A133 133 0 0 1 0 133" stroke="#8f79cc" stroke-width="11"/><path d="M0-133A133 133 0 0 1 0 133M0-133v20M0 133v-20" stroke="#f3edff" stroke-width="7"/><g fill="#fff"><circle cy="-133" r="8"/><circle cy="133" r="8"/></g></g></svg><canvas aria-hidden="true"></canvas><div class="rotulo"><b>Mundi</b><span class="raya" aria-hidden="true"></span><p>Cargando</p></div></div>
+<div id="cargando" role="status"><span class="mapa" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b aria-label="Mundi"><i><em>M</em></i><i><em>u</em></i><i><em>n</em></i><i><em>d</em></i><i><em><span>i</span><u><s>i</s></u></em></i></b><span class="raya" aria-hidden="true"></span><p>Cargando</p></div>
 </div>
-<script type="module" src="entrada.js"></script>
 <script type="module" src="app.js"></script>
 </body></html>

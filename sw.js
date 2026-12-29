@@ -1,8 +1,8 @@
 /* Permite abrir la app sin conexión. Sube VERSION en cada cambio para que llegue a los móviles. */
-const VERSION='18',CACHE='mundi-app-'+VERSION;
+const VERSION='19',CACHE='mundi-app-'+VERSION;
 /* los mapas y la biblioteca van aparte para no descargarlos otra vez en cada versión: sube este número solo si cambian */
 const PESADOS='mundi-mapas-3';
-const APP=['./','app.js','entrada.js','globo.js','entrada.json','temas.js','banderas.js','sellos.js','almacen.js','estilo.css','manifest.webmanifest','iconos/mapa-azul-180.png','iconos/mapa-azul-192.png','iconos/mapa-azul-512.png','iconos/banderas.webp',...'noche carbon satelite rascar banderas puntos'.split(' ').map(t=>`iconos/temas/${t}.webp`)];
+const APP=['./','app.js','temas.js','banderas.js','sellos.js','almacen.js','estilo.css','manifest.webmanifest','iconos/mapa-azul-180.png','iconos/mapa-azul-192.png','iconos/mapa-azul-512.png','iconos/banderas.webp','iconos/inicio.webp',...'noche carbon satelite rascar banderas puntos'.split(' ').map(t=>`iconos/temas/${t}.webp`)];
 const MAPAS=['datos/mundo.json','datos/lagos.json','datos/lugares.json','lib/maplibre-gl.mjs','lib/maplibre-gl-worker.mjs','lib/maplibre-gl.css',
   ...[500,600,700,800].flatMap(n=>[`fuentes/figtree-latin-${n}-normal.woff2`,`fuentes/figtree-latin-ext-${n}-normal.woff2`])];
 /* banderas de regiones, también aparte: sube este número si se rehacen las láminas */
