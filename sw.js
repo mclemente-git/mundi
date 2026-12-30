@@ -1,5 +1,5 @@
 /* Permite abrir la app sin conexión. Sube VERSION en cada cambio para que llegue a los móviles. */
-const VERSION='19',CACHE='mundi-app-'+VERSION;
+const VERSION='20',CACHE='mundi-app-'+VERSION;
 /* los mapas y la biblioteca van aparte para no descargarlos otra vez en cada versión: sube este número solo si cambian */
 const PESADOS='mundi-mapas-3';
 const APP=['./','app.js','temas.js','banderas.js','sellos.js','almacen.js','estilo.css','manifest.webmanifest','iconos/mapa-azul-180.png','iconos/mapa-azul-192.png','iconos/mapa-azul-512.png','iconos/banderas.webp','iconos/inicio.webp',...'noche carbon satelite rascar banderas puntos'.split(' ').map(t=>`iconos/temas/${t}.webp`)];

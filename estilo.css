@@ -43,19 +43,10 @@ h1,h2,h3,p{margin:0}
 #cargando{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;color:#fff;text-align:center}
 #cargando::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#23157a,#1b0548)}
 #cargando .mapa{position:relative;width:100em;height:76em;font-size:2.4px;animation:asoma 1.5s cubic-bezier(.2,.7,.2,1) both}
-#cargando .mapa i{position:absolute;left:0;top:-12em;width:19.63em;height:45.898em;transform-origin:0 0;background:url(iconos/inicio.webp) 0 0/400% 100%;will-change:transform;animation:1.5s linear .12s both}
+#cargando .mapa i{position:absolute;left:0;top:-12em;width:19.63em;height:45.898em;transform-origin:0 0;background:url(iconos/inicio.webp) 0 0/400% 100%;will-change:transform;animation:1.3s linear .1s both}
 #cargando .mapa i:nth-child(1){animation-name:cara1;background-position-x:0.000%}#cargando .mapa i:nth-child(2){animation-name:cara2;background-position-x:33.333%}#cargando .mapa i:nth-child(3){animation-name:cara3;background-position-x:66.667%}#cargando .mapa i:nth-child(4){animation-name:cara4;background-position-x:100.000%}
-/* el nombre: las letras entran saltando y el punto de la i cae sobre la M, rebota en la n y se queda en su sitio; cada letra que toca se aplasta.
-   Las distancias (en em) salen de las medidas de Figtree 700: si cambia la letra, hay que medirlas otra vez */
-#cargando b{margin-top:14px;font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.01em;display:flex}
-/* una sola animación por elemento: con dos sobre transform, el navegador las lleva en el hilo principal y se paran mientras carga el mapa */
-#cargando b i,#cargando b em{display:block;position:relative;font-style:normal;transform-origin:50% 79%}
-#cargando b i{animation:salta .6s linear .15s both}#cargando b i:nth-child(2){animation-delay:.22s}#cargando b i:nth-child(3){animation-delay:.29s}#cargando b i:nth-child(4){animation-delay:.36s}#cargando b i:nth-child(5){animation-delay:.43s}
-#cargando b i:nth-child(1) em{animation:bota .3s linear .76s both}#cargando b i:nth-child(3) em{animation:bota .3s linear 1.12s both}#cargando b i:nth-child(5) em{animation:bota .3s linear 1.48s both}
-/* la i va dos veces: una sin punto y otra en la que solo se ve el punto, que es el que bota */
-#cargando b span{display:block;clip-path:inset(.42em 0 0)}
-#cargando b u,#cargando b s{position:absolute;display:block;text-decoration:none}#cargando b u{left:0;top:0;animation:avanza 1.2s linear .5s both}
-#cargando b s{left:0;top:0;clip-path:inset(0 0 calc(100% - .4em));animation:rebota 1.2s linear .5s both}
+/* el nombre espera a que el mapa se haya abierto y aparece con un fundido */
+#cargando b{margin-top:14px;font-size:34px;font-weight:700;letter-spacing:-.01em;animation:aclara .65s cubic-bezier(.3,0,.5,1) 1.4s both}
 /* solo si la carga se alarga */
 #cargando .raya{width:120px;height:4px;margin-top:22px;border-radius:2px;background:#ffffff33;overflow:hidden;animation:aclara .8s 2.6s both}#cargando .raya::before{content:"";display:block;width:40%;height:100%;border-radius:2px;background:#fff;animation:corre 1.5s cubic-bezier(.45,0,.55,1) infinite alternate}
 #cargando p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -73,10 +64,6 @@ h1,h2,h3,p{margin:0}
 .entra nav button{animation-delay:.75s}.entra nav button+button{animation-delay:.83s}.entra #mas{animation-delay:.95s}.entra #zona{animation-delay:1.05s}
 @keyframes asoma{from{opacity:0;transform:translateY(14px) scale(.86)}45%{opacity:1}to{opacity:1;transform:none}}
 @keyframes sube{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@keyframes salta{0%{opacity:0;transform:translateY(.9em) scale(.8,1.1) rotate(-14deg);animation-timing-function:cubic-bezier(.2,.7,.4,1)}45%{opacity:1;transform:translateY(-.34em) scale(.96,1.06) rotate(5deg);animation-timing-function:cubic-bezier(.6,0,.8,.5)}72%{transform:none;animation-timing-function:ease-out}82%{transform:scale(1.1,.84);animation-timing-function:ease-in-out}92%{transform:scale(.98,1.04)}100%{opacity:1;transform:none}}
-@keyframes bota{0%{transform:none;animation-timing-function:ease-out}30%{transform:scale(1.1,.82);animation-timing-function:ease-in-out}70%{transform:scale(.98,1.05)}100%{transform:none}}
-@keyframes avanza{0%,22%{transform:translateX(-2.257em)}52%{transform:translateX(-.997em)}82%,100%{transform:none}}
-@keyframes rebota{0%{opacity:0;transform:translateY(-1.5em);animation-timing-function:cubic-bezier(.5,0,.9,.6)}8%{opacity:1}22%{transform:translateY(-.141em);animation-timing-function:cubic-bezier(.15,.5,.5,1)}37%{transform:translateY(-.95em);animation-timing-function:cubic-bezier(.5,0,.85,.5)}52%{transform:translateY(.062em);animation-timing-function:cubic-bezier(.15,.5,.5,1)}67%{transform:translateY(-.8em);animation-timing-function:cubic-bezier(.5,0,.85,.5)}82%{transform:none;animation-timing-function:cubic-bezier(.15,.5,.5,1)}90%{transform:translateY(-.13em);animation-timing-function:cubic-bezier(.5,0,.85,.5)}100%{opacity:1;transform:none}}
 @keyframes aclara{from{opacity:0}to{opacity:1}}
 @keyframes apaga{to{opacity:0}}
 @keyframes encoge{35%{opacity:1}to{opacity:0;transform:translateY(var(--al-globo,0px)) scale(.5)}}

@@ -263,7 +263,7 @@ async function entrar(lng,zoom){
   const app=$('#app'),c=$('#cargando'),esp=ms=>new Promise(r=>setTimeout(r,ms)),gira=!aj.plano&&!quieto();
   const nombres=gira?['mares','np','nr','c','cd','cm'].map(k=>[k,mapa.getLayoutProperty(k,'visibility')||'visible']):[];
   for(const[k]of nombres)mapa.setLayoutProperty(k,'visibility','none');
-  await Promise.all([Promise.race([new Promise(r=>mapa.once('idle',r)),esp(2500)]),...[...c.querySelectorAll('.mapa i:first-child,b s')].flatMap(e=>e.getAnimations()).map(a=>a.finished.catch(()=>{}))]);
+  await Promise.all([Promise.race([new Promise(r=>mapa.once('idle',r)),esp(2500)]),...[...c.querySelectorAll('.mapa i:first-child,b')].flatMap(e=>e.getAnimations()).map(a=>a.finished.catch(()=>{}))]);
   const a=c.querySelector('.mapa').getBoundingClientRect(),b=lienzo.getBoundingClientRect();
   c.style.setProperty('--al-globo',b.top+b.height/2-a.top-a.height*.45+'px');
   app.classList.toggle('liso',aj.plano);app.classList.replace('espera','entra');
