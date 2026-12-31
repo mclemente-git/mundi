@@ -6,6 +6,7 @@ import{leerTodo,guardar}from'./almacen.js';
 import*as ML from'../lib/maplibre-gl.mjs';
 import{TEMAS,ORO,e,porEstado,vivo,montar,ponerBanderas,ponerPuntos,prepararTemas,guardarFoto,rascar,listaRasca}from'./temas.js';
 import{sello}from'./sellos.js';
+import{hueco}from'./banderas.js';
 ML.setWorkerUrl(new URL('../lib/maplibre-gl-worker.mjs',import.meta.url).href);
 
 const $=s=>document.querySelector(s);
@@ -46,9 +47,9 @@ const ic={
 const ESTADO={1:'He estado',2:'He vivido',3:'Quiero ir'};
 const lugares=new Map();   // id → {id,n,tipo,padre,...}
 const paises=[],unidades=[],hijos=new Map(),ciudadesDe=new Map();
-/* todas las banderas van en una lámina de 8 columnas y en este orden: comunidades y provincias. Lo que no está (las islas, las provincias que son también comunidad, y La Coruña, que no viene en la colección) usan la de su comunidad.
+/* todas las banderas van en una lámina de 8 columnas y en este orden: comunidades, provincias e islas. Lo que no está (las provincias que son también comunidad, y La Coruña y alguna isla, que no tienen la suya en la colección) usa la de su comunidad.
    Al cambiar esta lista hay que repetir herramientas/banderas.cjs y subir PESADOS en sw.js */
-const BAND='AN AR AS IB CN CB CM CL CT CE VC EX GA RI MD ML MC NC PV AN-AL AN-CA AN-CO AN-GR AN-H AN-J AN-MA AN-SE AR-HU AR-TE AR-Z CM-AB CM-CR CM-CU CM-GU CM-TO CL-AV CL-BU CL-LE CL-P CL-SA CL-SG CL-SO CL-VA CL-ZA CT-B CT-GI CT-L CT-T VC-A VC-CS VC-V EX-BA EX-CC GA-LU GA-OR GA-PO PV-BI PV-SS PV-VI'.split(' '),FILAS=Math.ceil(BAND.length/8);
+const BAND='AN AR AS IB CN CB CM CL CT CE VC EX GA RI MD ML MC NC PV AN-AL AN-CA AN-CO AN-GR AN-H AN-J AN-MA AN-SE AR-HU AR-TE AR-Z CM-AB CM-CR CM-CU CM-GU CM-TO CL-AV CL-BU CL-LE CL-P CL-SA CL-SG CL-SO CL-VA CL-ZA CT-B CT-GI CT-L CT-T VC-A VC-CS VC-V EX-BA EX-CC GA-LU GA-OR GA-PO PV-BI PV-SS PV-VI CN-TEN CN-HIE CN-FUE CN-LAN IB-MAL IB-FOR'.split(' '),FILAS=Math.ceil(BAND.length/8);
 const nBand=id=>{const i=BAND.indexOf(id);return i<0?BAND.indexOf(id.slice(0,2)):i};
 const bandera=id=>{if(!id)return'';const i=nBand(id);return`<i class="fl" style="background-size:800% ${FILAS*100}%;background-position:${i%8*100/7}% ${(i>>3)*100/(FILAS-1)}%"></i>`};
 const icono=l=>l.tipo==='c'?ic.ciudades:bandera(l.id);
@@ -224,7 +225,7 @@ async function crearMapa(mundo){
         {id:'sel',type:'line',source:'sel',layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],4,1.500,9,2.800],'line-opacity':0}},
         {id:'pq',type:'circle',source:'pq',maxzoom:9.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],3.5,2.600,7,5,9,6.500],'circle-color':T.tierra,'circle-stroke-color':'#28304f','circle-stroke-width':.8}},
         {id:'mares',type:'symbol',source:'mares',maxzoom:8,layout:{'text-field':['get','n'],'text-font':fuente('Medium Italic'),'text-size':['interpolate',['linear'],['zoom'],4,12.500,7,20],'text-letter-spacing':.22,'text-line-height':1.500,'text-max-width':20},paint:{'text-color':'#ffffff','text-opacity':['case',['boolean',['feature-state','b'],false],0,.85]}},
-        {id:'nr',type:'symbol',source:'nr',minzoom:4,filter:['step',['zoom'],['>',['get','t'],.75],5,true],layout:{'text-field':['get','n'],'text-font':fuente('SemiBold'),'text-size':['interpolate',['linear'],['zoom'],4.2,9.500,5.500,12,8,16],'text-max-width':7,'symbol-sort-key':['-',['get','t']],'text-padding':3},paint:{'text-color':'#2c2940','text-halo-color':'#fffffff0','text-halo-width':1.400}},
+        {id:'nr',type:'symbol',source:'nr',minzoom:4,filter:['step',['zoom'],['all',['>',['get','t'],.75],['!=',['get','b'],1]],5,['!=',['get','b'],1],6,true],layout:{'text-field':['get','n'],'text-font':fuente('SemiBold'),'text-size':['interpolate',['linear'],['zoom'],4.2,9.500,5.500,12,8,16],'text-max-width':7,'symbol-sort-key':['-',['get','t']],'text-padding':3},paint:{'text-color':'#2c2940','text-halo-color':'#fffffff0','text-halo-width':1.400}},
         {id:'c',type:'symbol',source:'c',minzoom:3.500,layout:{'icon-image':['case',['>',['get','cap'],0],'capital','punto'],'icon-size':.5,'icon-allow-overlap':false,'text-field':['get','n'],'text-font':fuente('Medium'),'text-size':['interpolate',['linear'],['zoom'],4,12,10,14.500],'text-variable-anchor':['bottom','top','left','right'],'text-radial-offset':.55,'text-optional':false,'symbol-sort-key':['get','r'],'text-padding':4,'text-max-width':9},paint:{'text-color':'#1c1930','text-halo-color':'#fffffff0','text-halo-width':1.300}},
         {id:'cd',type:'circle',source:'cm',paint:{'circle-radius':['interpolate',['linear'],['zoom'],4,2.600,8,4.500],'circle-stroke-width':1.600,'circle-stroke-color':'#fff','circle-color':'#000'}},
         {id:'cm',type:'symbol',source:'cm',layout:{'icon-image':['concat','pin',['to-string',['get','e']]],'icon-size':['interpolate',['linear'],['zoom'],4,.36,8,.55],'icon-anchor':'bottom','icon-padding':6,'symbol-sort-key':['get','r'],'text-field':['step',['zoom'],'',6.200,['get','n']],'text-font':fuente('SemiBold'),'text-size':12.500,'text-anchor':'bottom','text-offset':[0,-3.100],'text-max-width':14},paint:{'text-color':'#1c1930','text-halo-color':'#fff','text-halo-width':3}},
@@ -302,7 +303,7 @@ function colocarHalo(){
 }
 /* de qué lámina y de qué trozo sale la bandera de un lugar: la grande y, si no hay conexión, la pequeña */
 function origenBandera(id){
-  const i=nBand(id);return[['grandes',264,198],['banderas',88,66]].map(([u,w,h])=>({u:`iconos/${u}.webp`,x:i%8*w,y:(i>>3)*h,w,h,p:4/3}));
+  const i=nBand(id);return[['grandes',264,198],['banderas',88,66]].map(([u,w,h])=>({u:`iconos/${u}.webp`,x:i%8*w,y:(i>>3)*h,w,h,fondo:id==='AN-CA'?'#b5121b':''}));
 }
 const AUT=['in',['get','id'],['literal',['CE','ML']]];   // Ceuta y Melilla: no tienen provincia, así que se pintan ellas mismas en todas las vistas
 const colores=T=>T.marcas||[aj.c1,aj.c2,aj.c3];
@@ -341,6 +342,19 @@ function vestir(T){ // líneas y letras del tema
   for(const k in letras){P(k,'text-color',T.texto||letras[k][0]);P(k,'text-halo-color',T.borde||letras[k][1])}
   P('mares','text-color',T.mares||'#ffffff');P('lagos','fill-opacity',T.tipo==='satelite'?['interpolate',['linear'],['zoom'],8,0,9.2,1]:1);
 }
+/* tema Banderas: el nombre de lo visitado baja al pie de la bandera y espera a que se vea de cerca, para no tapar el escudo */
+let conBandera='';const pies=new Map();
+function pie(id){
+  if(!pies.has(id)){
+    const g=formas.get(id).geometry,p=(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(p=>p.map(a=>a.flatMap(([x,y])=>[x,-mercY(y)]))).map(an=>{let a=1/0,b=1/0,c=-1/0,d=-1/0;const o=an[0];for(let i=0;i<o.length;i+=2){a=Math.min(a,o[i]);c=Math.max(c,o[i]);b=Math.min(b,o[i+1]);d=Math.max(d,o[i+1])}return{an,c:[a,b,c,d]}}).sort((p,q)=>(q.c[2]-q.c[0])*(q.c[3]-q.c[1])-(p.c[2]-p.c[0])*(p.c[3]-p.c[1]))[0];
+    const h=hueco(p.an,p.c);pies.set(id,[(h[0]+h[2])/2,latDe(-(h[1]+(h[3]-h[1])*.9))]);
+  }
+  return pies.get(id);
+}
+function nombrarBanderas(ids){
+  const k=ids.sort().join();if(k===conBandera)return;conBandera=k;const s=new Set(ids);
+  mapa.getSource('nr').setData(puntos([...hijos.values()].flat().map(l=>{if(!s.has(l.id))return l;const[x,y]=pie(l.id);return{...l,x,y,b:1}}),l=>({t:l.t,b:l.b===1?1:0})));
+}
 let vestido;
 const FNP=['step',['zoom'],['>',['get','t'],1.500],4.600,['>',['get','t'],.8],5.400,['>',['get','t'],.4],6,true];
 function pintar(){
@@ -365,6 +379,7 @@ function pintar(){
   mapa.setLayoutProperty('br','visibility',v==='regiones'?'visible':'none');
   mapa.setLayerZoomRange('br',3,24);
   mapa.setLayoutProperty('nr','visibility',v==='regiones'?'visible':'none');
+  if(v==='regiones')nombrarBanderas(T.tipo==='banderas'?[...visto].filter(([i,s])=>s!==3&&lugares.get(i).tipo==='r').map(([i])=>i):[]);
   mapa.setPaintProperty('mar','background-color',T.mar);mapa.setPaintProperty('lagos','fill-color',T.mar);
   /* nombres: cada vista lleva los suyos; Ceuta y Melilla salen también con las provincias */
   mapa.setLayoutProperty('np','visibility',v==='ciudades'?'none':'visible');
@@ -895,7 +910,7 @@ function verSello(p){
 function verAjustes(){
   abrir(()=>({titulo:'Ajustes',html:`<button class="boton" id="a-tema">${ic.tema}Temas y colores</button>
     <div class="sec"><h3>Copia de seguridad</h3><p class="sub">Tus viajes se guardan solo en este dispositivo. Descarga una copia de vez en cuando.</p><button class="boton pri" id="a-baja">Descargar copia</button><label class="boton">Restaurar una copia<input class="oculto" type="file" id="a-sube" accept="application/json,.json"></label></div>
-    <p class="sub">Límites, ciudades y costas: © colaboradores de OpenStreetMap (ODbL). Pueblos: GeoNames (CC BY 4.0) e Instituto Geográfico Nacional, por es-atlas. Banderas: iso3166-flags. Satélite: NASA Earth Observatory (Blue Marble), por FreeTiler.</p>`,
+    <p class="sub">Límites, ciudades y costas: © colaboradores de OpenStreetMap (ODbL). Pueblos: GeoNames (CC BY 4.0) e Instituto Geográfico Nacional, por es-atlas. Banderas: iso3166-flags y Wikimedia Commons. Satélite: NASA Earth Observatory (Blue Marble), por FreeTiler.</p>`,
     al(e){e.querySelector('#a-tema').onclick=verTemas;e.querySelector('#a-baja').onclick=descargar;e.querySelector('#a-sube').onchange=ev=>{const f=ev.target.files[0];if(f)restaurar(f)}}}),{limpia:true,velo:true});
 }
 async function descargar(){
