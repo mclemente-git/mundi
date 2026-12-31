@@ -10,6 +10,14 @@ Si cambia `lib/` o `fuentes/` por Mundi, hay que subir `PESADOS` también aquí.
 2. `limites.py provincias.json mallorca.json mallorca50.json prov.geojson`
 3. `mapshaper prov.geojson name=r -simplify weighted interval=15 keep-shapes -clean -dissolve k + name=p -o datos/espana.json format=topojson target=p,r quantization=1000000`
 4. `lugares.py prov.geojson <municipalities.json de npm es-atlas> <cities500.json de PyPI geonamescache> <ciudades y pueblos de OSM…>`
+5. Municipios (desde la versión 7 sustituyen a las ciudades sueltas):
+   - Descargar del WFS del IGN (`https://www.ign.es/wfs-inspire/unidades-administrativas`, `au:AdministrativeUnit`, `outputFormat=application/geo+json`, `srsName=EPSG:4326`) páginas de 250 con `count` y `startIndex`, a `p0.json`, `p250.json`…
+   - `municipios.py junta <carpeta> ign.geojson`
+   - `mapshaper-xl ign.geojson -simplify weighted interval=140 keep-shapes -clean -o simple.geojson precision=0.000001`
+   - `municipios.py encaja simple.geojson <lugares.json que sale del paso 4> <cities500.json> muni.geojson` (escribe también `datos/lugares.json`, con `antes`: ciudad antigua → municipio)
+   - `mapshaper-xl muni.geojson name=m -simplify weighted interval=60 keep-shapes -clean -o datos/municipios.json format=topojson quantization=300000`
+
+El id de un municipio es `m` y su código del INE. No se puede quitar ninguno de `antes`: lo que se marcó en una ciudad pasa por ahí a su municipio. Ceuta y Melilla no llevan municipio aparte.
 
 Los pueblos de OpenStreetMap (`place=city|town|village` con población) están completos en ciudades y villas y, en los pueblos, solo en parte; el resto sale de GeoNames. Los identificadores de `lugares.json` no pueden cambiar ni desaparecer: los datos guardados dependen de ellos.
 

@@ -1,5 +1,5 @@
 /* Mundi España: la misma app que Mundi (carpeta de arriba) con el mapa de España. Va aparte: sus datos, su service worker y sus cachés son propios.
-   Los tres niveles son comunidad («p»), provincia («r») y ciudad o pueblo («c»). Ceuta y Melilla son «p» sin provincias.
+   Los tres niveles son comunidad («p»), provincia («r») y municipio («c», que hasta la versión 6 eran ciudades sueltas). Ceuta y Melilla son «p» sin provincias.
    En Canarias y Baleares el nivel «r» son las islas, no las provincias (así lo pidió el usuario).
    Se llama «unidad» a lo que se cuenta y sella en el Pasaporte: las 47 provincias de la Península, las 12 islas, Ceuta y Melilla. */
 import{leerTodo,guardar}from'./almacen.js';
@@ -57,7 +57,8 @@ const pais=l=>l.tipo==='p'?l:pais(lugares.get(l.padre));
 const deIslas=p=>p.id==='CN'||p.id==='IB',esIsla=l=>l.tipo==='r'&&deIslas(pais(l));
 /* las tres provincias insulares: solo cuentan en las cifras, y están visitadas si lo está alguna de sus islas */
 const INSULARES=[['IB',['IB-MAL','IB-MEN','IB-IBI','IB-FOR']],['CN',['CN-TEN','CN-LPA','CN-GOM','CN-HIE']],['CN',['CN-GCA','CN-FUE','CN-LAN','CN-GRA']]];
-/* en la versión 1 Canarias y Baleares iban por provincias: lo marcado entonces pasa a la comunidad, porque no se sabe qué isla era */
+/* ids de versiones anteriores → ids de ahora; las ciudades, que pasaron a su municipio en la 7, vienen en lugares.json.
+   En la versión 1 Canarias y Baleares iban por provincias: lo marcado entonces pasa a la comunidad, porque no se sabe qué isla era */
 const ANTES={'IB-PM':'IB','CN-GC':'CN','CN-TF':'CN'};
 const unidad=l=>l.tipo==='c'?lugares.get(l.padre):l.tipo==='r'||!hijos.get(l.id).length?l:sola(l)?hijos.get(l.id)[0]:null;
 /* comunidades de una sola provincia: marcar una es marcar la otra, y se guarda siempre en la provincia */
@@ -73,14 +74,15 @@ function cargarLugares(d){
   for(const[id,n,x,y,t]of d.regiones)if(!id.endsWith('-0')){
     const r={id,n,tipo:'r',padre:id.slice(0,2),x,y,t};lugares.set(id,r);hijos.get(r.padre).push(r);
   }
-  for(const[ne,n,ir,x,y,rango,cap]of d.ciudades){
-    const r=d.regiones[ir][0],padre=r.endsWith('-0')?r.slice(0,2):r,c={id:'c'+ne,n,tipo:'c',padre,x,y,rango,cap};
+  for(const[ine,n,ir,x,y,rango,cap,otro]of d.ciudades){   // otro: el nombre oficial, si no es el que se enseña
+    const padre=d.regiones[ir][0],c={id:'m'+ine,n,tipo:'c',padre,x,y,rango,cap,otro};
     lugares.set(c.id,c);(ciudadesDe.get(padre)||ciudadesDe.set(padre,[]).get(padre)).push(c);
   }
+  Object.assign(ANTES,d.antes);
   const orden=(a,b)=>a.n.localeCompare(b.n,'es');
   paises.sort(orden);for(const h of hijos.values())h.sort(orden);
   for(const p of paises)unidades.push(...hijos.get(p.id).length?hijos.get(p.id):[p]);unidades.sort(orden);
-  for(const l of lugares.values())l.b=simple(l.n);
+  for(const l of lugares.values())l.b=simple(l.n)+(l.otro?` (${simple(l.otro)}`:'');
 }
 
 /* ---------- datos del usuario ---------- */
@@ -188,6 +190,7 @@ function volverACasa(){
   const c=mapa.getCenter(),lim=(v,a,b)=>Math.max(a,Math.min(b,v)),x=lim(c.lng,-19.5,6),y=lim(c.lat,26.5,45);
   if(Math.abs(x-c.lng)+Math.abs(y-c.lat)>.05)mapa.easeTo({center:[x,y],duration:450});
 }
+const ALREDEDOR=['bottom','top','left','right'],PUNTO=['case',['>',['get','cap'],0],'capital','punto'];
 const ANCLA=['case',['==',['get','b'],1],'top','center'];
 async function crearMapa(mundo){
   const T=TEMAS[aj.tema];
@@ -212,7 +215,6 @@ async function crearMapa(mundo){
         nr:{type:'geojson',data:puntos([...hijos.values()].flat(),r=>({t:r.t})),promoteId:'id'},
         pq:{type:'geojson',data:puntos(peq,()=>({})),promoteId:'id'},
         c:{type:'geojson',data:puntos([...lugares.values()].filter(l=>l.tipo==='c'),c=>({r:c.rango,cap:c.cap})),promoteId:'id'},
-        cm:{type:'geojson',data:puntos([],()=>({})),promoteId:'id'},
         mares:{type:'geojson',data:puntos(MARES.map(([n,x,y],i)=>({id:i,n,x,y})),(x)=>({id:x.id})),promoteId:'id'}
       },
       layers:[
@@ -227,9 +229,7 @@ async function crearMapa(mundo){
         {id:'pq',type:'circle',source:'pq',maxzoom:9.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],3.5,2.600,7,5,9,6.500],'circle-color':T.tierra,'circle-stroke-color':'#28304f','circle-stroke-width':.8}},
         {id:'mares',type:'symbol',source:'mares',maxzoom:8,layout:{'text-field':['get','n'],'text-font':fuente('Medium Italic'),'text-size':['interpolate',['linear'],['zoom'],4,12.500,7,20],'text-letter-spacing':.22,'text-line-height':1.500,'text-max-width':20},paint:{'text-color':'#ffffff','text-opacity':['case',['boolean',['feature-state','b'],false],0,.85]}},
         {id:'nr',type:'symbol',source:'nr',minzoom:4,filter:['step',['zoom'],['>',['get','t'],.75],5,true],layout:{'text-anchor':ANCLA,'text-field':['get','n'],'text-font':fuente('SemiBold'),'text-size':['interpolate',['linear'],['zoom'],4.2,9.500,5.500,12,8,16],'text-max-width':7,'symbol-sort-key':['-',['get','t']],'text-padding':3},paint:{'text-color':'#2c2940','text-halo-color':'#fffffff0','text-halo-width':1.400}},
-        {id:'c',type:'symbol',source:'c',minzoom:3.500,layout:{'icon-image':['case',['>',['get','cap'],0],'capital','punto'],'icon-size':.5,'icon-allow-overlap':false,'text-field':['get','n'],'text-font':fuente('Medium'),'text-size':['interpolate',['linear'],['zoom'],4,12,10,14.500],'text-variable-anchor':['bottom','top','left','right'],'text-radial-offset':.55,'text-optional':false,'symbol-sort-key':['get','r'],'text-padding':4,'text-max-width':9},paint:{'text-color':'#1c1930','text-halo-color':'#fffffff0','text-halo-width':1.300}},
-        {id:'cd',type:'circle',source:'cm',paint:{'circle-radius':['interpolate',['linear'],['zoom'],4,2.600,8,4.500],'circle-stroke-width':1.600,'circle-stroke-color':'#fff','circle-color':'#000'}},
-        {id:'cm',type:'symbol',source:'cm',layout:{'icon-image':['concat','pin',['to-string',['get','e']]],'icon-size':['interpolate',['linear'],['zoom'],4,.36,8,.55],'icon-anchor':'bottom','icon-padding':6,'symbol-sort-key':['get','r'],'text-field':['step',['zoom'],'',6.200,['get','n']],'text-font':fuente('SemiBold'),'text-size':12.500,'text-anchor':'bottom','text-offset':[0,-3.100],'text-max-width':14},paint:{'text-color':'#1c1930','text-halo-color':'#fff','text-halo-width':3}},
+        {id:'c',type:'symbol',source:'c',minzoom:3.500,layout:{'icon-image':PUNTO,'icon-size':.5,'icon-allow-overlap':false,'text-field':['get','n'],'text-font':fuente('Medium'),'text-size':['interpolate',['linear'],['zoom'],4,12,10,14.500],'text-variable-anchor':ALREDEDOR,'text-radial-offset':.55,'text-optional':false,'symbol-sort-key':['get','r'],'text-padding':4,'text-max-width':9},paint:{'text-color':'#1c1930','text-halo-color':'#fffffff0','text-halo-width':1.300}},
         {id:'np',type:'symbol',source:'np',maxzoom:9.5,filter:['step',['zoom'],['>',['get','t'],1.500],4.600,['>',['get','t'],.8],5.400,['>',['get','t'],.4],6,true],layout:{'text-anchor':ANCLA,'text-field':['get','n'],'text-font':fuente('Bold'),'text-size':['interpolate',['linear'],['zoom'],4,12.500,6,16,8,20],'text-max-width':7,'symbol-sort-key':['-',['get','t']],'text-padding':2},paint:{'text-opacity':['case',['boolean',['feature-state','b'],false],0,1],'text-color':'#12101f','text-halo-color':'#fffffff5','text-halo-width':1.700}}
       ]}});
   mapa.touchZoomRotate.disableRotation();mapa.keyboard.disableRotation();
@@ -247,19 +247,20 @@ async function crearMapa(mundo){
 const GIRO=75,ACERCA=2.6,quieto=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 async function entrar(lng,lat,zoom){
   const app=$('#app'),c=$('#cargando'),esp=ms=>new Promise(r=>setTimeout(r,ms)),gira=!aj.plano&&!quieto();
-  const nombres=gira?['mares','np','nr','c','cd','cm'].map(k=>[k,mapa.getLayoutProperty(k,'visibility')||'visible']):[];
+  const nombres=gira?['mares','np','nr','c'].map(k=>[k,mapa.getLayoutProperty(k,'visibility')||'visible']):[];
   for(const[k]of nombres)mapa.setLayoutProperty(k,'visibility','none');
   await Promise.all([Promise.race([new Promise(r=>mapa.once('idle',r)),esp(2500)]),...[...c.querySelectorAll('.mapa i:first-child,b')].flatMap(e=>e.getAnimations()).map(a=>a.finished.catch(()=>{}))]);
   const a=c.querySelector('.mapa').getBoundingClientRect(),b=lienzo.getBoundingClientRect();
   c.style.setProperty('--al-globo',b.top+b.height/2-a.top-a.height*.45+'px');
   app.classList.toggle('liso',aj.plano);app.classList.replace('espera','entra');
   if(gira){
-    mapa.once('moveend',()=>{ mapa.setMinZoom(zoom-.8); // también si se toca el mapa a mitad de giro
+    mapa.once('moveend',()=>{ mapa.setMinZoom(zoom-.8);entrado=true; // también si se toca el mapa a mitad de giro
       const f=mapa._fadeDuration;mapa._fadeDuration=600;for(const[k,v]of nombres)mapa.setLayoutProperty(k,'visibility',v);
       pintar();setTimeout(()=>mapa._fadeDuration=f,1500);
     });
     mapa.easeTo({center:[lng,lat],zoom,duration:2500,easing:u=>1-(1-u**1.4)**3.2,essential:true});
   }
+  else{entrado=true;pintar()}
   setTimeout(()=>c.hidden=true,1150);setTimeout(()=>app.classList.remove('entra','liso'),2700);
 }
 function iconosMapa(){
@@ -271,10 +272,6 @@ function iconosMapa(){
   const disco=(x,a,b,r,c)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=c;x.fill()};
   pon('punto',22,22,x=>{disco(x,11,11,10,'#fff');disco(x,11,11,7.5,'#1c1930')});
   pon('capital',32,32,x=>{disco(x,16,16,15,'#fff');disco(x,16,16,12.5,'#1c1930');disco(x,16,16,9.5,'#fff');disco(x,16,16,5.5,'#1c1930')});
-  for(const k of[1,2,3])pon('pin'+k,60,76,x=>{
-    x.beginPath();x.arc(30,29,25,Math.PI*.82,Math.PI*.18);x.quadraticCurveTo(47,54,30,73);x.quadraticCurveTo(13,54,6.5,43);x.closePath();
-    x.fillStyle=aj['c'+k];x.fill();x.lineWidth=5;x.strokeStyle='#fff';x.stroke();disco(x,30,29,8.5,'#fff');
-  });
 }
 /* la esfera se ve en perspectiva: su radio en pantalla sale de la tangente desde la cámara */
 const halo=$('#halo'),sombra=$('#sombra'),lienzo=$('#mapa');
@@ -327,14 +324,14 @@ function relleno(T,v,visto){
   if(T.tipo==='banderas'){
     const c=porEstado(T.tierra,T.tierra,T.tierra,mezcla(T.tierra,aj.c3,.6));
     ponerBanderas(mapa,[...ids('r'),...ids('p').filter(([i])=>!hijos.get(i).length)].filter(([,s])=>R&&s!==3).map(([i])=>i).concat(R?[]:ids('p').filter(([,s])=>s!==3).map(([i])=>i)));
-    mapa.setPaintProperty('ban','raster-opacity',v==='ciudades'?.4:1);
+    mapa.setPaintProperty('ban','raster-opacity',v==='ciudades'?0:1);
     return[R?['case',AUT,T.tierra,sel,T.tierra,est(T.tierra,suave)]:c,1,est(T.tierra),['case',['==',e,3],.75,0]];
   }
   return[v==='mundo'?est(T.tierra):['case',AUT,est(T.tierra),sel,T.tierra,est(T.tierra,suave)],1,est(T.tierra),marcada];
 }
 let pintado=new Map(),letras;
 function vestir(T){ // líneas y letras del tema
-  letras??=Object.fromEntries(['np','nr','c','cm'].map(k=>[k,['text-color','text-halo-color'].map(q=>mapa.getPaintProperty(k,q))]));
+  letras??=Object.fromEntries(['np','nr','c'].map(k=>[k,['text-color','text-halo-color'].map(q=>mapa.getPaintProperty(k,q))]));
   /* los temas con imágenes o texturas pintan cada punto varias veces: con algo menos de resolución se mueven mucho más sueltos */
   const pr=Math.min(devicePixelRatio||1,T.tipo?2.25:3);if(Math.abs(mapa.getPixelRatio()-pr)>.01)mapa.setPixelRatio(pr);
   const L=T.linea||'#28304f',w=T.lineaAncho||1,P=(k,q,x)=>mapa.setPaintProperty(k,q,x);
@@ -350,6 +347,40 @@ function nombrarBanderas(ids){
   const L=l=>{const q=s.has(l.id)&&ENCAJES[l.id];return q?{...l,x:q[4]/1e7*360-180,y:latDe(180-q[5]/1e7*360),b:1}:l};
   mapa.getSource('np').setData(puntos(paises.map(L),l=>({t:l.t,b:l.b||0})));
   mapa.getSource('nr').setData(puntos([...hijos.values()].flat().map(L),l=>({t:l.t,b:l.b||0})));
+}
+/* ---------- municipios: sus contornos pesan y solo se cargan al hacer falta ---------- */
+let entrado=false,pideM,pintadoM=new Map(),conPunto=true;
+function traerMunicipios(){
+  return pideM??=(async()=>{
+    const r=await fetch('datos/municipios.json');if(!r.ok)throw Error('municipios '+r.status);
+    const t=await r.json(),g=topo(t,'m','i');
+    for(const f of g.features){f.properties.id='m'+f.properties.id;formas.set(f.properties.id,f)}
+    /* las líneas, solo las que separan dos municipios: la costa y las provincias ya las dibuja el mapa */
+    const n=new Uint8Array(t.arcs.length),v=a=>typeof a==='number'?n[a<0?~a:a]++:a.forEach(v);t.objects.m.geometries.forEach(q=>q.arcs&&v(q.arcs));
+    g.features.push({type:'Feature',properties:{id:'_bm'},geometry:{type:'MultiLineString',coordinates:t.pts.filter((_,i)=>n[i]>1)}});
+    mapa.addSource('m',{type:'geojson',data:g,promoteId:'id',tolerance:.35,maxzoom:12});
+    mapa.addLayer({id:'m',type:'fill',source:'m',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#000','fill-opacity':0,'fill-antialias':false}},'br');
+    mapa.addLayer({id:'bm',type:'line',source:'m',minzoom:5.5,filter:['==',['geometry-type'],'LineString'],paint:{'line-width':['interpolate',['linear'],['zoom'],5.5,.25,8,.6,12,1.300],'line-opacity':['interpolate',['linear'],['zoom'],5.5,.15,7.5,.45,10,.6]}},'br');
+    pintar();
+  })().catch(e=>{pideM=null;console.error(e);avisar('No se han podido cargar los municipios. Prueba otra vez con conexión.')});
+}
+function pintarMunicipios(T,v,visto){
+  const si=v==='ciudades';
+  if(si===conPunto){ // en su vista, el nombre va en el sitio del pueblo y sin punto
+    conPunto=!si;
+    mapa.setLayoutProperty('c','icon-image',si?'':PUNTO);mapa.setLayoutProperty('c','text-variable-anchor',si?['center']:ALREDEDOR);mapa.setLayoutProperty('c','text-radial-offset',si?0:.55);
+  }
+  mapa.setLayoutProperty('br','visibility',v==='mundo'?'none':'visible');
+  if(!mapa.getSource('m')){if(si&&entrado)traerMunicipios();return}
+  for(const k of['m','bm'])mapa.setLayoutProperty(k,'visibility',si?'visible':'none');
+  if(!si)return;
+  for(const id of new Set([...pintadoM.keys(),...visto.keys()])){
+    if(id[0]!=='m')continue;const s=visto.get(id)||0;
+    if(pintadoM.get(id)!==s)mapa.setFeatureState({source:'m',id},{e:s});
+  }
+  pintadoM=new Map(visto);
+  mapa.setPaintProperty('m','fill-color',porEstado(T.tierra,...colores(T)));mapa.setPaintProperty('m','fill-opacity',['case',['>',e,0],1,0]);
+  mapa.setPaintProperty('bm','line-color',T.linea||'#28304f');
 }
 let vestido;
 const FNP=['step',['zoom'],['>',['get','t'],1.500],4.600,['>',['get','t'],.8],5.400,['>',['get','t'],.4],6,true];
@@ -380,18 +411,14 @@ function pintar(){
   /* nombres: cada vista lleva los suyos; Ceuta y Melilla salen también con las provincias */
   mapa.setLayoutProperty('np','visibility',v==='ciudades'?'none':'visible');
   mapa.setFilter('np',v==='mundo'?FNP:['step',['zoom'],false,6,['<',['get','t'],.4]]);
-  const libre=['!',['in',['get','id'],['literal',v==='ciudades'?[...visto.keys()].filter(i=>i[0]==='c'):[]]]],hasta=n=>['all',['<=',['get','r'],n],libre];
-  /* en las vistas de provincias y comunidades las ciudades esperan a que se vea de cerca */
+  const hasta=n=>['<=',['get','r'],n];
+  /* en las vistas de provincias y comunidades los municipios esperan a que se vea de cerca */
   const d=v==='ciudades'?0:1.6,pasos=[[4.6,2],[5.1,3],[5.7,4],[6.4,5],[7.1,6],[7.8,7],[8.7,8]].flatMap(([z,n])=>[z+d,hasta(n)]);
-  mapa.setFilter('c',['step',['zoom'],hasta(d?0:1),...pasos,9.6+d,libre]);
-  /* en Banderas, los nombres de ciudad taparían los escudos: esperan a que se vea muy de cerca */
+  mapa.setFilter('c',['step',['zoom'],hasta(d?0:1),...pasos,9.6+d,true]);
+  /* en Banderas, los nombres de los municipios taparían los escudos: esperan a que se vea muy de cerca */
   mapa.setLayerZoomRange('c',T.tipo==='banderas'&&v!=='ciudades'?9.2:3.5,24);
-  const puestas=v==='ciudades'?[...visto.keys()].filter(i=>lugares.get(i).tipo==='c'):[];
-  
-  
-  mapa.getSource('cm').setData(puntos(puestas.map(i=>lugares.get(i)),l=>({e:visto.get(l.id),r:l.rango})));
+  pintarMunicipios(T,v,visto);
   mapa.setPaintProperty('sel','line-color',colorSel(sel));
-  mapa.setPaintProperty('cd','circle-color',['match',['get','e'],1,aj.c1,2,aj.c2,aj.c3]);
 }
 /* contorno blanco del lugar abierto; sobre un fondo claro, del color de los botones */
 const colorSel=id=>['puntos','satelite'].includes(TEMAS[aj.tema].tipo)||pintado.has(id)&&!(TEMAS[aj.tema].tipo==='banderas')?'#fff':TEMAS[aj.tema].boton;
@@ -401,7 +428,8 @@ function seleccionar(id){
   const antes=lugares.get(sel),l=lugares.get(id);sel=id;
   if(antes?.tipo==='p')mapa.setFeatureState({source:'p',id:antes.id},{sel:false});
   if(l?.tipo==='p')mapa.setFeatureState({source:'p',id},{sel:true});
-  const f=l?.tipo!=='c'&&formas.get(id);
+  const f=formas.get(id);
+  if(l?.tipo==='c'&&!f)traerMunicipios().then(()=>{if(sel===id&&formas.has(id)){sel=null;seleccionar(id);volar(l)}});
   mapa.setPaintProperty('sel','line-opacity-transition',{duration:0});mapa.setPaintProperty('sel','line-opacity',0);
   mapa.setLayoutProperty('sel','visibility',f?'visible':'none');const lista=mapa.getSource('sel').setData(f||NADA);
   if(f){
@@ -412,7 +440,7 @@ function seleccionar(id){
 /* al marcar, el lugar da un fogonazo blanco que se apaga dejando ver su color nuevo */
 let turnoLuz=0;
 async function destello(l){
-  if(!listo||l.tipo==='c'||!formas.has(l.id))return;
+  if(!listo||!formas.has(l.id))return;
   const n=++turnoLuz,s=mapa.getSource('luz');mapa.setLayoutProperty('luz','visibility','visible');
   mapa.setPaintProperty('luz','fill-pattern',undefined);mapa.setPaintProperty('luz','fill-opacity-transition',{duration:0});mapa.setPaintProperty('luz','fill-opacity',.85);
   await s.setData(formas.get(l.id));if(n!==turnoLuz)return;
@@ -437,9 +465,10 @@ function tocar(ev){
     const f=mapa.queryRenderedFeatures(caja(d),{layers:capas.filter(c=>mapa.getLayer(c))});
     return f.map(q=>{const p=mapa.project(q.geometry.coordinates);return[Math.hypot(p.x-x,p.y-y),q.properties.id]}).sort((a,b)=>a[0]-b[0])[0]?.[1];
   };
-  if(v==='ciudades'){const c=cerca(['cm','cd','c'],18);if(c)return verLugar(c,false,ev)}
   const q=cerca(['pq'],12);if(q&&(mapa.getZoom()>3.6||pintado.has(q))&&(v!=='regiones'||!hijos.get(q).length||mapa.getZoom()<8))return verLugar(q,false,ev);
   const f=c=>mapa.queryRenderedFeatures(ev.point,{layers:[c]})[0]?.id??mapa.queryRenderedFeatures(ev.point,{layers:[c]})[0]?.properties.id;
+  /* de lejos los municipios son demasiado pequeños para acertar con el dedo: se abre la comunidad, que acerca el mapa */
+  if(v==='ciudades'&&mapa.getLayer('m')&&mapa.getZoom()>=6.2){const m=f('m');if(m)return verLugar(m,false,ev)}
   if(v==='regiones'){
     /* las islas pequeñas se tocan también un poco por fuera */
     const isla=()=>mapa.queryRenderedFeatures(caja(12),{layers:['r']}).map(q=>lugares.get(q.id??q.properties.id)).filter(l=>l&&esIsla(l)).sort((a,b)=>a.t-b.t)[0]?.id;
@@ -477,7 +506,7 @@ function volar(l,toque){
   const tapa=Math.max(0,Math.min(H*.6,(hoja.hidden?0:hoja.offsetHeight)-nav));
   /* hueco que se ve: debajo de la barra de estado y encima de los botones de la hoja */
   const arriba=Math.min(76,H*.1),abajo=tapa+(hoja.hidden?16:66),alto=Math.max(120,H-arriba-abajo),dy=(arriba-abajo)/2;
-  const m=l.tipo==='c'?null:marco(l);let z=9.6,cabe=99,centro=[l.x,l.y];
+  const m=marco(l);let z=9.6,cabe=99,centro=[l.x,l.y];
   if(m){
     cabe=Math.log2(Math.min(W*.8/Math.max(m[2]-m[0],.01),alto*.84/Math.max(m[3]-m[1],.01))*360/512);
     z=Math.max(4,Math.min(11,cabe));centro=[(m[0]+m[2])/2,latDe((m[1]+m[3])/2)];
@@ -641,18 +670,21 @@ function verDentro(id,toque){
   const l=lugares.get(id),{h,cs}=contiene(l);
   const pg=[cs.length&&'ciudades',h.length>1&&'regiones'].filter(Boolean);if(!pg.length){ponerVista('mundo');return verLugar(id)}
   let v=aj.vista==='mundo'?aj.pestana:aj.vista;if(!pg.includes(v))v=pg[0];ponerVista(v);
-  const orden=(a,b)=>a.n.localeCompare(b.n,'es'),im=cs.filter(c=>c.rango<=(l.tipo==='p'?4:6)||c.cap),gr=(im.length>=4?[['Ciudades principales',im],['Otras ciudades y pueblos',cs.filter(c=>!im.includes(c))]]:[['Ciudades y pueblos',cs]]).filter(g=>g[1].length);
+  const orden=(a,b)=>a.n.localeCompare(b.n,'es'),im=cs.filter(c=>c.rango<=(l.tipo==='p'&&h.length>1?4:6)||c.cap),porProv=l.tipo==='p'&&h.length>1&&cs.length>300,abiertos=new Set();
+  const gr=(porProv?[['Municipios principales',im]]:im.length>=4?[['Municipios principales',im],['Otros municipios',cs.filter(c=>!im.includes(c))]]:[['Municipios',cs]]).filter(g=>g[1].length);
   gr.forEach(g=>g[1].sort(orden));
+  const suyos=r=>ciudadesDe.get(r.id)||[],deProv=r=>`<details data-c="${r.id}" ${abiertos.has(r.id)?'open':''}><summary>${esc(r.n)}<span>${suyos(r).filter(c=>estuve(c.id)).length} de ${suyos(r).length}</span></summary><div class="lista">${abiertos.has(r.id)?suyos(r).slice().sort(orden).map(c=>fila(c,'',ic.ciudades)).join(''):''}</div></details>`;
   const f=()=>{
     const quedan=h.filter(r=>!estuve(r.id));
     return{cruda:true,flota:`<button id="a-mundo">${ic.cambio}${l.tipo==='r'?'Provincias':'Comunidades'}</button>`,
-    html:`<div class="cabeza"><span class="bandera">${icono(l)}</span><div><h2>${esc(l.n)}</h2></div><button class="lupa" aria-label="Buscar una ciudad">${ic.lupa}</button></div>
+    html:`<div class="cabeza"><span class="bandera">${icono(l)}</span><div><h2>${esc(l.n)}</h2></div><button class="lupa" aria-label="Buscar un municipio">${ic.lupa}</button></div>
       <div class="pestanas" role="tablist" style="--n:${pg.length}">${pg.map(k=>`<button role="tab" data-p="${k}" aria-selected="${k===v}">${k==='regiones'&&deIslas(l)?'Islas':VISTAS[k]}</button>`).join('')}<i></i></div>
       <div class="leyenda"><span>${ic.bandera}He estado</span><span>${ic.corazon}Quiero ir</span></div>
       <div class="paginas" data-sc>${pg.map(k=>`<div class="pagina" data-sc>${k==='regiones'?`<div class="lista">${h.map(r=>fila(r,'',icono(r))).join('')}</div>${quedan.length?'<button class="boton" id="todas">Marcar todas</button>':''}`
-        :gr.map(([t,q])=>`<h3>${t}</h3><div class="lista">${q.map(c=>fila(c,l.tipo==='p'&&h.length>1?lugares.get(c.padre).n:'',ic.ciudades)).join('')}</div>`).join('')}</div>`).join('')}</div>`,
+        :gr.map(([t,q])=>`<h3>${t}</h3><div class="lista">${q.map(c=>fila(c,l.tipo==='p'&&h.length>1?lugares.get(c.padre).n:'',ic.ciudades)).join('')}</div>`).join('')+(porProv?`<h3>Todos, por provincias</h3>${h.map(deProv).join('')}`:'')}</div>`).join('')}</div>`,
     al(e,nueva){
       const p=e.querySelector('.paginas'),raya=e.querySelector('.pestanas i'),tabs=[...e.querySelectorAll('[data-p]')];let espera;
+      p.addEventListener('toggle',ev=>{const x=ev.target,k=x.dataset?.c;if(!k||x.open===abiertos.has(k))return;x.open?abiertos.add(k):abiertos.delete(k);x.outerHTML=deProv(lugares.get(k))},true);
       const mueve=()=>{const x=p.scrollLeft/(p.clientWidth||1);raya.style.transform=`translateX(${x*100}%)`;tabs.forEach((b,i)=>b.setAttribute('aria-selected',Math.round(x)===i))};
       if(nueva)p.scrollLeft=pg.indexOf(v)*p.clientWidth;mueve();
       p.onscroll=()=>{mueve();clearTimeout(espera);espera=setTimeout(()=>{const x=p.scrollLeft/(p.clientWidth||1),k=pg[Math.round(x)];if(p.isConnected&&k&&Math.abs(x-Math.round(x))<.05&&k!==v){v=k;ponerVista(k)}},70)};
@@ -667,14 +699,14 @@ function verDentro(id,toque){
   abrir(f,{limpia:true,clase:'dentro',sel:id,crece:true});volar(l,toque);
 }
 
-/* buscador: comunidades, provincias, ciudades y pueblos */
+/* buscador: comunidades, provincias y municipios */
 function buscar(q,{dentro:d}={}){
   const b=simple(q.trim());if(!b)return[];
   const o=[];
   for(const l of lugares.values()){
     const i=l.b.indexOf(b);if(i<0||l.tipo==='r'&&sola(pais(l)))continue;
     if(d&&(l.tipo!=='c'||(l.padre!==d&&lugares.get(l.padre).padre!==d)))continue;
-    o.push([(i===0?0:/[\s(-]/.test(l.b[i-1])?20:60)+(l.b===b?-15:0)+(l.tipo==='p'?0:l.tipo==='r'?6:8+l.rango),l]);
+    o.push([(i===0?0:/[\s(-]/.test(l.b[i-1])?20:60)+(l.b===b||l.b.startsWith(b+' (')?-15:0)+(l.tipo==='p'?0:l.tipo==='r'?6:8+l.rango),l]);
   }
   return o.sort((a,b)=>a[0]-b[0]||a[1].n.length-b[1].n.length).slice(0,40).map(x=>x[1]);
 }
@@ -686,7 +718,7 @@ function anadir({dentro:d,elegir}={}){
     if(d){const h=hijos.get(d)||[],c=[...(ciudadesDe.get(d)||[]),...h.flatMap(r=>ciudadesDe.get(r.id)||[])].sort((a,b)=>a.n.localeCompare(b.n,'es'));return`<div class="lista">${c.map(f).join('')}</div>`}
     return paises.map(({id:k,n})=>{const p=unidades.filter(x=>pais(x).id===k);return`<details data-c="${k}" ${abiertos.has(k)?'open':''}><summary>${n}<span>${p.filter(x=>estuve(x.id)).length} de ${p.length}</span></summary><div class="lista">${abiertos.has(k)?p.map(x=>elegir?f(x):fila(x,'')).join(''):''}</div></details>`}).join('');
   };
-  abrir(()=>({titulo:elegir?'Elegir lugar':d?`Ciudades de ${lugares.get(d).n}`:'Añadir',html:`${d||elegir?'':`<button class="boton pri" id="viaje-nuevo">${ic.mas}Nuevo viaje</button>`}<div class="buscador"><input id="busca" type="search" placeholder="${d?'Busca una ciudad':'Busca una provincia, isla o ciudad'}" aria-label="Buscar" autocomplete="off" autocorrect="off" value="${esc(q)}"></div><div id="res">${lista()}</div>`,
+  abrir(()=>({titulo:elegir?'Elegir lugar':d?`Municipios de ${lugares.get(d).n}`:'Añadir',html:`${d||elegir?'':`<button class="boton pri" id="viaje-nuevo">${ic.mas}Nuevo viaje</button>`}<div class="buscador"><input id="busca" type="search" placeholder="${d?'Busca un municipio':'Busca una provincia, isla o municipio'}" aria-label="Buscar" autocomplete="off" autocorrect="off" value="${esc(q)}"></div><div id="res">${lista()}</div>`,
     al(e){
       const r=e.querySelector('#res');
       e.querySelector('#busca').oninput=ev=>{q=ev.target.value;r.innerHTML=lista()};
@@ -732,7 +764,7 @@ function editarViaje(id,lugs=[]){
 }
 
 /* vista del mapa y temas */
-const VISTAS={mundo:'Comunidades',ciudades:'Ciudades',regiones:'Provincias'};
+const VISTAS={mundo:'Comunidades',ciudades:'Municipios',regiones:'Provincias'};
 function cambiar(c){aj={...aj,...c};salvar([['ajustes',aj]]);tematizar();refrescar()}
 function verVista(){
   abrir(()=>({flota:`<span class="seg" role="group" aria-label="Forma del mapa"><button data-plano="1" aria-pressed="${aj.plano}">2D</button><button data-plano="" aria-pressed="${!aj.plano}">3D</button></span>`,
@@ -847,7 +879,7 @@ function cifras(){
   const c=[...ef.keys()].filter(id=>estuve(id)&&lugares.get(id).tipo==='c').length,h=hoy(),dias=new Set();
   const hechos=[...viajes.values()].filter(v=>!v.d||v.d<=h);
   for(const v of hechos)if(v.d){const fin=new Date((v.h&&v.h<=h?v.h:v.h?h:v.d)+'T12:00');for(let d=new Date(v.d+'T12:00'),i=0;d<=fin&&i<4000;d.setDate(d.getDate()+1),i++)dias.add(d.toDateString())}
-  return[[`${n}/${total}`,'provincias'],[num(Math.round(n/total*100))+' %','de España'],[`${m}/${com.length}`,'comunidades'],[`${islas.filter(p=>estuve(p.id)).length}/${islas.length}`,'islas'],[num(c),c===1?'ciudad o pueblo':'ciudades y pueblos'],[aut+'/2','ciudades autónomas'],[num(hechos.length),hechos.length===1?'viaje':'viajes'],[num(dias.size),dias.size===1?'día de viaje':'días de viaje']];
+  return[[`${n}/${total}`,'provincias'],[num(Math.round(n/total*100))+' %','de España'],[`${m}/${com.length}`,'comunidades'],[`${islas.filter(p=>estuve(p.id)).length}/${islas.length}`,'islas'],[num(c),c===1?'municipio':'municipios'],[aut+'/2','ciudades autónomas'],[num(hechos.length),hechos.length===1?'viaje':'viajes'],[num(dias.size),dias.size===1?'día de viaje':'días de viaje']];
 }
 const SOLO={todas:'Todas',peninsula:'Península',islas:'Islas, Ceuta y Melilla'},entraEn=l=>aj.solo==='todas'||['IB','CN','CE','ML'].includes(pais(l).id)===(aj.solo==='islas');
 function verPasaporte(entra=false){
@@ -855,7 +887,7 @@ function verPasaporte(entra=false){
   const base=unidades.filter(entraEn),rej=aj.lista==='rejilla',tinta=aj.lista==='sellos'&&pPestana==='visto';
   const deViajes=new Map();for(const v of viajes.values())for(const k of new Set(v.l.map(i=>lugares.get(i)).filter(Boolean).map(l=>unidad(l)?.id).filter(Boolean)))deViajes.set(k,(deViajes.get(k)||0)+1);
   const dentroDe=new Map();for(const id of ef.keys())if(estuve(id)){const l=lugares.get(id);if(l.tipo==='c'){const k=unidad(l).id,o=dentroDe.get(k)||{c:0};o.c++;dentroDe.set(k,o)}}
-  const sub=p=>{const o=dentroDe.get(p.id)||{c:0},v=deViajes.get(p.id);return[o.c&&plural(o.c,'ciudad o pueblo','ciudades y pueblos'),v&&plural(v,'viaje','viajes')].filter(Boolean).join(' · ')};
+  const sub=p=>{const o=dentroDe.get(p.id)||{c:0},v=deViajes.get(p.id);return[o.c&&plural(o.c,'municipio','municipios'),v&&plural(v,'viaje','viajes')].filter(Boolean).join(' · ')};
   const uno=(l,s,fin='')=>rej?`<button class="sello" data-ver="${l.id}"><span class="bandera">${bandera((unidad(l)||l).id)}</span>${esc(l.n)}</button>`:`<button class="ir" data-ver="${l.id}"><span class="bandera">${bandera((unidad(l)||l).id)}</span><span><b>${esc(l.n)}</b>${s?`<small>${esc(s)}</small>`:''}</span>${fin}</button>`;
   const seccion=(k,l,total,h)=>`<section><header><button class="cont" style="background:${TONO(k)}" data-cont="${k}">${lugares.get(k).n}${ic.atras}</button><span>${total}</span></header><div class="${rej?'sellos':'lista'}">${h}</div></section>`;
   let cuerpo,cuantos;
@@ -908,7 +940,7 @@ function verSello(p){
 function verAjustes(){
   abrir(()=>({titulo:'Ajustes',html:`<button class="boton" id="a-tema">${ic.tema}Temas y colores</button>
     <div class="sec"><h3>Copia de seguridad</h3><p class="sub">Tus viajes se guardan solo en este dispositivo. Descarga una copia de vez en cuando.</p><button class="boton pri" id="a-baja">Descargar copia</button><label class="boton">Restaurar una copia<input class="oculto" type="file" id="a-sube" accept="application/json,.json"></label></div>
-    <p class="sub">Límites, ciudades y costas: © colaboradores de OpenStreetMap (ODbL). Pueblos: GeoNames (CC BY 4.0) e Instituto Geográfico Nacional, por es-atlas. Banderas: iso3166-flags, Wikimedia Commons, Símbolos de Canarias (CC BY-SA) y, las de Menorca (Jaume Ollé) e Ibiza (Pascal Gross), Flags of the World. Satélite: NASA Earth Observatory (Blue Marble), por FreeTiler.</p>`,
+    <p class="sub">Límites, ciudades y costas: © colaboradores de OpenStreetMap (ODbL). Términos municipales: © Instituto Geográfico Nacional (CC BY 4.0). Pueblos: GeoNames (CC BY 4.0). Banderas: iso3166-flags, Wikimedia Commons, Símbolos de Canarias (CC BY-SA) y, las de Menorca (Jaume Ollé) e Ibiza (Pascal Gross), Flags of the World. Satélite: NASA Earth Observatory (Blue Marble), por FreeTiler.</p>`,
     al(e){e.querySelector('#a-tema').onclick=verTemas;e.querySelector('#a-baja').onclick=descargar;e.querySelector('#a-sube').onchange=ev=>{const f=ev.target.files[0];if(f)restaurar(f)}}}),{limpia:true,velo:true});
 }
 async function descargar(){
@@ -959,6 +991,9 @@ function estrellas(){
 /* pasa lo guardado con la versión 1 a los lugares de ahora. Devuelve los cambios que hay que guardar */
 function ponerAlDia(){
   const c=[];
+  /* por si acaso, lo que había antes de pasar las ciudades a municipios se queda guardado tal cual */
+  const vieja=i=>/^c[OGM]/.test(i);
+  if([...marcas.keys(),...fechas.keys(),...[...viajes.values()].flatMap(v=>v.l)].some(vieja))c.push(['previo/ciudades',{marcas:Object.fromEntries(marcas),viajes:Object.fromEntries(viajes),fechas:Object.fromEntries(fechas)}]);
   for(const[a,n]of Object.entries(ANTES)){
     if(marcas.has(a)){
       const m=marcas.get(a),x=marcas.get(n),peso=[0,2,3,1];   // vivido, estado, quiero ir
