@@ -13,7 +13,9 @@ Si cambia `lib/` o `fuentes/` por Mundi, hay que subir `PESADOS` también aquí.
 
 Los pueblos de OpenStreetMap (`place=city|town|village` con población) están completos en ciudades y villas y, en los pueblos, solo en parte; el resto sale de GeoNames. Los identificadores de `lugares.json` no pueden cambiar ni desaparecer: los datos guardados dependen de ellos.
 
-Faltan las plazas de soberanía sin población (Chafarinas, peñones). La provincia de La Coruña usa la bandera de Galicia porque la colección no trae la suya.
+En Canarias y Baleares `limites.py` separa isla por isla (`ISLAS`); los ids antiguos `IB-PM`, `CN-GC` y `CN-TF` no se pueden volver a usar (`ANTES` en `app.js`).
+
+Faltan las plazas de soberanía sin población (Chafarinas, peñones). Las islas usan la bandera de su comunidad y la provincia de La Coruña, la de Galicia porque la colección no trae la suya.
 
 ## Imágenes
 
