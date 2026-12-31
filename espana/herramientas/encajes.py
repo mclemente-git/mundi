@@ -15,6 +15,9 @@ DIBUJO = {'AN': (.41, .28, .59, .74), 'AR': (.21, .22, .43, .8), 'AS': (.17, .16
  'CT-T': (.37, .26, .63, .77), 'VC-A': (.36, .18, .64, .81), 'EX-CC': (.05, .1, .91, .9), 'GA-PO': (.38, .27, .63, .74), 'PV-BI': (.36, .26, .64, .7), 'PV-SS': (.31, .22, .7, .77),
  'CN-TEN': (.3, .25, .7, .75), 'CN-HIE': (.2, .25, .62, .75), 'CN-FUE': (.38, .24, .62, .78), 'CN-LAN': (.38, .26, .62, .75), 'IB-MAL': (.05, .1, .55, .9), 'IB-FOR': (.32, .2, .68, .82),
  'CN-LPA': (.38, .18, .62, .82), 'CN-GOM': (.4, .28, .6, .73), 'IB-MEN': (.18, .26, .47, .7), 'IB-IBI': (.14, .04, .84, .96)}
+# dibujos sueltos: tiene que caber cada uno
+VARIOS = {'IB-IBI': [(.15, .03, .35, .33), (.64, .03, .84, .33), (.15, .67, .35, .97), (.64, .67, .84, .97)], 'MC': [(.04, .05, .24, .47), (.72, .7, .96, .97)],
+ 'EX-CC': [(.05, .1, .41, .9), (.6, .1, .91, .9)], 'CM-TO': [(.27, .12, .73, .9), (.17, .32, .26, .88), (.75, .32, .84, .88)], 'CL': [(.15, .04, .35, .47), (.65, .04, .86, .47), (.15, .55, .35, .97), (.65, .55, .86, .97)]}
 LISAS = 'NC AN-CO AN-GR AN-H AN-J AN-SE CM-AB CM-CR CM-GU CM-TO CL-AV CL-BU CL-LE CL-P CL-SA CL-SG CL-SO CL-VA CT-T EX-BA MD MC PV-BI PV-SS PV-VI AS ML'.split()  # de un solo color: da igual que sobre sitio alrededor
 SIN = {'CN', 'IB', 'CE', 'ML', 'CN-GRA'}   # muy pequeños o de varias islas: van centradas, como en banderas.js
 
@@ -29,7 +32,7 @@ def anillo(l):
     for i in l: o += arco(i)[1 if o else 0:]
     return [mundo(p) for p in o]
 area = lambda o: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(o, o[1:]))) / 2
-N = 150
+N = 240
 BAND = open(R + 'app.js', encoding='utf8').read().split("const BAND='")[1].split("'")[0].split()
 def coloca(id, g):
     ps = [[anillo(a) for a in p] for p in (g['arcs'] if g['type'] == 'MultiPolygon' else [g['arcs']])]
@@ -40,9 +43,9 @@ def coloca(id, g):
     def suma(a, b, c, e):
         a, b, c, e = [np.clip(np.rint(q).astype(int), 0, N * 2) for q in (a, b, c, e)]; return S[e, c] - S[b, c] - S[e, a] + S[b, a]
     v = id if id in BAND else id[:2]; k = DIBUJO.get(v, CENTRO); H0 = max(h / u, w / u / (4 / 3) / 1.0); H0 = min(H0, h / u * 1.3); mejor = None; hueco = .1 if v in LISAS else 1.1
-    for f in np.arange(1, .5, -.04):
-        H = H0 * f; W = H * 4 / 3; gx, gy = np.meshgrid(np.arange(P - W * .6, P + w / u, 1.5), np.arange(P - H * .6, P + h / u, 1.5))
-        E = suma(gx + k[0] * W, gy + k[1] * H, gx + k[2] * W, gy + k[3] * H) / ((k[2] - k[0]) * (k[3] - k[1]) * W * H)
+    for f in np.arange(1, .3 if v[:3] == 'IB-' else .44, -.04):
+        H = H0 * f; W = H * 4 / 3; gx, gy = np.meshgrid(np.arange(P - W * .6, P + w / u, 2), np.arange(P - H * .6, P + h / u, 2))
+        E = np.minimum.reduce([suma(gx + q[0] * W, gy + q[1] * H, gx + q[2] * W, gy + q[3] * H) / ((q[2] - q[0]) * (q[3] - q[1]) * W * H) for q in VARIOS.get(v, [k])])
         G = 1 - suma(gx, gy, gx + W, gy + H) / total
         D = np.hypot(gx + (k[0] + k[2]) / 2 * W - cx, gy + (k[1] + k[3]) / 2 * H - cy) / N
         L = 5 * np.maximum(0, .985 - E) + hueco * G + 1.1 * (1 - f) + .5 * D; i = np.unravel_index(L.argmin(), L.shape)

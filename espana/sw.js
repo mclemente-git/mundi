@@ -1,6 +1,6 @@
 /* Permite abrir Mundi España sin conexión. Sube VERSION en cada cambio para que llegue a los móviles.
    Las cachés empiezan por «espana-»: el service worker de Mundi borra las que empiezan por «mundi-». */
-const VERSION='5',CACHE='espana-app-'+VERSION;
+const VERSION='6',CACHE='espana-app-'+VERSION;
 /* mapa, banderas, biblioteca y letras van aparte para no descargarlos otra vez en cada versión: sube este número solo si cambian */
 const PESADOS='espana-mapas-4';
 const APP=['./','app.js','temas.js','banderas.js','encajes.js','sellos.js','almacen.js','estilo.css','manifest.webmanifest','iconos/espana-180.png','iconos/espana-192.png','iconos/espana-512.png','iconos/inicio.webp',...'espana noche carbon satelite rascar banderas puntos'.split(' ').map(t=>`iconos/temas/${t}.webp`)];
@@ -18,8 +18,11 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k.startsWith('espana-')&&![CACHE,PESADOS,FONDOS].includes(k))await caches.delete(k);
+  const claves=await caches.keys();
+  for(const k of claves)if(k.startsWith('espana-')&&![CACHE,PESADOS,FONDOS].includes(k))await caches.delete(k);
   await self.clients.claim();
+  /* hasta la versión 5 la página no sabía recargarse sola al llegar una nueva. Sin await: la recarga espera a que esto termine */
+  if(claves.some(k=>/^espana-app-[1-5]$/.test(k)))for(const c of await self.clients.matchAll({type:'window'}))c.navigate(c.url).catch(()=>{});
 })()));
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);

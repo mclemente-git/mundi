@@ -384,6 +384,8 @@ function pintar(){
   /* en las vistas de provincias y comunidades las ciudades esperan a que se vea de cerca */
   const d=v==='ciudades'?0:1.6,pasos=[[4.6,2],[5.1,3],[5.7,4],[6.4,5],[7.1,6],[7.8,7],[8.7,8]].flatMap(([z,n])=>[z+d,hasta(n)]);
   mapa.setFilter('c',['step',['zoom'],hasta(d?0:1),...pasos,9.6+d,libre]);
+  /* en Banderas, los nombres de ciudad taparían los escudos: esperan a que se vea muy de cerca */
+  mapa.setLayerZoomRange('c',T.tipo==='banderas'&&v!=='ciudades'?9.2:3.5,24);
   const puestas=v==='ciudades'?[...visto.keys()].filter(i=>lugares.get(i).tipo==='c'):[];
   
   
@@ -991,6 +993,13 @@ function ajustarAlto(){
 ajustarAlto();for(const e of['resize','pageshow','orientationchange'])addEventListener(e,ajustarAlto);
 estrellas();addEventListener('resize',estrellas);
 const conSW='serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'),registro=conSW?navigator.serviceWorker.register('sw.js').catch(()=>null):null;
+/* versión nueva: se busca al abrir y cada vez que se vuelve a la app, y se pone sola; si hay algo abierto, espera a que se salga de la app */
+if(conSW){
+  let mandaba=!!navigator.serviceWorker.controller,nueva=false;
+  const poner=()=>{if(nueva&&(hoja.hidden||document.hidden)){nueva=false;location.reload()}};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(mandaba){nueva=true;poner()}mandaba=true});
+  document.addEventListener('visibilitychange',()=>{poner();if(!document.hidden)registro.then(r=>r?.update()).catch(()=>{})});
+}
 /* Mundi, en la carpeta de arriba, puede tener aún un service worker antiguo que contesta aquí con su propia página. Se nota en que a la página
    le falta la marca de esta app: se espera a que el service worker de España quede activo, que manda más por ser de una carpeta más concreta, y se recarga */
 const suya=!!document.querySelector('meta[name=mundi-espana]');
