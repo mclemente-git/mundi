@@ -15,11 +15,11 @@ Los pueblos de OpenStreetMap (`place=city|town|village` con población) están c
 
 En Canarias y Baleares `limites.py` separa isla por isla (`ISLAS`); los ids antiguos `IB-PM`, `CN-GC` y `CN-TF` no se pueden volver a usar (`ANTES` en `app.js`).
 
-Faltan las plazas de soberanía sin población (Chafarinas, peñones). Lo que no está en `BAND` lleva la bandera de su comunidad: La Coruña, que no viene en la colección, y las islas que falten.
+Faltan las plazas de soberanía sin población (Chafarinas, peñones). Lo que no está en `BAND` lleva la bandera de su comunidad: La Coruña, que no viene en la colección, y La Graciosa, que no tiene bandera oficial.
 
 ## Imágenes
 
 - `icono.cjs`: iconos y láminas de la pantalla de inicio. La animación es la de Mundi.
-- `banderas.cjs`: `iconos/banderas.webp` y `iconos/grandes.webp`, en el orden de `BAND` (`app.js`). Comunidades y provincias salen de iso3166-flags; las de las islas, de Wikimedia Commons («Flag of Tenerife.svg», «Flag of Mallorca.svg», «Bandera de Formentera.svg»…), guardadas en la misma carpeta como `ES-TEN.svg`, `ES-MAL.svg`… Wikimedia corta con 429 si se piden seguidas: de una en una y respetando `Retry-After`. En el mapa la bandera va entera en el mayor rectángulo que cabe en cada territorio (`hueco` en `banderas.js`) y el resto se rellena alargando sus bordes.
+- `banderas.cjs`: `iconos/banderas.webp` y `iconos/grandes.webp`, en el orden de `BAND` (`app.js`). Comunidades y provincias salen de iso3166-flags; las de las islas, de Wikimedia Commons («Flag of Tenerife.svg», «Flag of Mallorca.svg», «Bandera de Formentera.svg»…), guardadas en la misma carpeta como `ES-TEN.svg`, `ES-MAL.svg`…; La Palma, La Gomera y Gran Canaria, de simbolosdecanarias.proel.net (CC BY-SA, hay que recortarles el marco) y Menorca e Ibiza, de www.fotw.info (metidas en un SVG). Wikimedia corta con 429 si se piden seguidas: de una en una y respetando `Retry-After`.
 - `satelite.py`: `fondos/sat/`, con la tierra de los países vecinos tapada.
 - `miniaturas.cjs`: miniaturas de los temas.
