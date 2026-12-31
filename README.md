@@ -8,6 +8,7 @@ Lo que se marca se guarda solo en el dispositivo (IndexedDB). Este repositorio n
 - `sw.js`: uso sin conexión. **Sube `VERSION` en cada cambio**; si no, los móviles no lo reciben. Si cambia algo en `datos/`, `lib/` o `fuentes/`, sube también `PESADOS`.
 - `datos/mundo.json`: fronteras de países (`p`) y regiones (`r`) en TopoJSON. `datos/lugares.json`: nombres, puntos y ciudades. No cambies los identificadores: los datos guardados dependen de ellos.
 - `herramientas/`: guiones con los que se generaron los mapas.
+- `espana/`: **Mundi España**, una app aparte con el mismo diseño y solo el mapa de España (provincias, ciudades y pueblos), en `/mundi/espana/`. Tiene sus propios datos, service worker y versión; ver `espana/herramientas/LEEME.md`.
 
 ## Fuentes
 
@@ -17,3 +18,4 @@ Lo que se marca se guarda solo en el dispositivo (IndexedDB). Este repositorio n
 - Nombres en español: Unicode CLDR y Natural Earth.
 - Mapa: [MapLibre GL JS](https://maplibre.org) (BSD de 3 cláusulas). Letra: Figtree (OFL). Banderas: [flag-icons](https://github.com/lipis/flag-icons) (MIT), reunidas con `herramientas/banderas.cjs`.
 - Tema Satélite: Blue Marble, de [NASA Earth Observatory](https://earthobservatory.nasa.gov), por [FreeTiler.com](https://www.npmjs.com/package/@freetiler/nasa-bluemarble) (MIT).
+- Mundi España: límites, costas y buena parte de las ciudades, © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) (`espana/datos/` se ofrece bajo la [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)); otros pueblos, [GeoNames](https://www.geonames.org) (CC BY 4.0) e Instituto Geográfico Nacional, por [es-atlas](https://github.com/martgnz/es-atlas) (MIT).
