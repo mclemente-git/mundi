@@ -43,6 +43,21 @@ function encaje(g,p,k,ox,oy){
   const x0=g.m[0]*k-ox,x=Math.min(x0,Math.max(x0+w-W,g.x*k-ox-W/2));
   return[x,g.m[1]*k-oy+(h-H)/2,W,H];
 }
+/* Donde la bandera, al moverla para que se vea el escudo, no llega a un borde del territorio, se alargan sus propios bordes. r es el sitio de la
+   bandera [x, y, ancho, alto] y c lo que hay que cubrir, ya en puntos de la tesela */
+function trozo(x,L,i,sx,sy,sw,sh,dx,dy,dw,dh){   // recortado a la tesela para no estirar imágenes enormes
+  const a=Math.max(0,dx),b=Math.max(0,dy),d=Math.min(L,dx+dw),e=Math.min(L,dy+dh);
+  if(d>a&&e>b)x.drawImage(i,sx+(a-dx)/dw*sw,sy+(b-dy)/dh*sh,(d-a)/dw*sw,(e-b)/dh*sh,a,b,d-a,e-b);
+}
+function poner(x,L,im,r,c){
+  const X=[c[0]-2,r[0],r[0]+r[2],c[2]+2],Y=[c[1]-2,r[1],r[1]+r[3],c[3]+2],t=im.w/88;   // t: lo que se ignora en los bordes de la imagen
+  const sx=[im.x+t,im.x+t,im.x+im.w-2*t],sw=[t,im.w-2*t,t],sy=[im.y+t,im.y+t,im.y+im.h-2*t],sh=[t,im.h-2*t,t];
+  if(im.fondo){x.fillStyle=im.fondo;x.fillRect(0,0,L,L)}   // banderas con cenefa: alrededor va un color liso
+  for(const[i,j]of im.fondo?[[1,1]]:[[0,0],[2,0],[0,2],[2,2],[1,0],[1,2],[0,1],[2,1],[1,1]]){
+    const a=X[i]-(i===2?1:0),b=Y[j]-(j===2?1:0),d=X[i+1]+(i===0?1:0),e=Y[j+1]+(j===0?1:0);   // montan un punto sobre el centro para que no queden rendijas
+    if(d>a&&e>b)trozo(x,L,im.i,sx[i],sy[j],sw[i],sh[j],a,b,d-a,e-b);
+  }
+}
 /* la imagen grande de una bandera y, si no hay conexión, la pequeña */
 function abrirImagen(u){
   if(!imagenes.has(u)){const p=(async()=>{const r=await fetch(u);if(!r.ok)throw Error(u);return createImageBitmap(await r.blob())})();imagenes.set(u,p);p.catch(()=>imagenes.delete(u))}
@@ -67,8 +82,9 @@ async function dibujar({z,x:X,y:Y,lado:L}){
       x.closePath();
     }
     x.clip('evenodd');
-    const[x0,y0,W,H]=encaje(g,im.p,k,ox,oy),a=Math.max(0,x0),b=Math.max(0,y0),d=Math.min(L,x0+W),e=Math.min(L,y0+H); // solo el trozo de esta tesela
-    if(d>a&&e>b)x.drawImage(im.i,im.x+(a-x0)/W*im.w,im.y+(b-y0)/H*im.h,(d-a)/W*im.w,(e-b)/H*im.h,a,b,d-a,e-b);
+    if(im.r&&g===figura(id)[0])poner(x,L,im,[im.r[0]*k-ox,im.r[1]*k-oy,im.r[2]*k,im.r[3]*k],[g.c[0]*k-ox,g.c[1]*k-oy,g.c[2]*k-ox,g.c[3]*k-oy]);
+    else{const[x0,y0,W,H]=encaje(g,im.p,k,ox,oy),a=Math.max(0,x0),b=Math.max(0,y0),d=Math.min(L,x0+W),e=Math.min(L,y0+H); // solo el trozo de esta tesela
+    if(d>a&&e>b)x.drawImage(im.i,im.x+(a-x0)/W*im.w,im.y+(b-y0)/H*im.h,(d-a)/W*im.w,(e-b)/H*im.h,a,b,d-a,e-b)}
     x.restore();
   }
   return c.transferToImageBitmap?c.transferToImageBitmap():createImageBitmap(c);

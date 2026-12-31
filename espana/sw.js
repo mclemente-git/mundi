@@ -1,9 +1,9 @@
 /* Permite abrir Mundi España sin conexión. Sube VERSION en cada cambio para que llegue a los móviles.
    Las cachés empiezan por «espana-»: el service worker de Mundi borra las que empiezan por «mundi-». */
-const VERSION='4',CACHE='espana-app-'+VERSION;
+const VERSION='5',CACHE='espana-app-'+VERSION;
 /* mapa, banderas, biblioteca y letras van aparte para no descargarlos otra vez en cada versión: sube este número solo si cambian */
 const PESADOS='espana-mapas-4';
-const APP=['./','app.js','temas.js','banderas.js','sellos.js','almacen.js','estilo.css','manifest.webmanifest','iconos/espana-180.png','iconos/espana-192.png','iconos/espana-512.png','iconos/inicio.webp',...'espana noche carbon satelite rascar banderas puntos'.split(' ').map(t=>`iconos/temas/${t}.webp`)];
+const APP=['./','app.js','temas.js','banderas.js','encajes.js','sellos.js','almacen.js','estilo.css','manifest.webmanifest','iconos/espana-180.png','iconos/espana-192.png','iconos/espana-512.png','iconos/inicio.webp',...'espana noche carbon satelite rascar banderas puntos'.split(' ').map(t=>`iconos/temas/${t}.webp`)];
 const MAPAS=['datos/espana.json','datos/lugares.json','iconos/banderas.webp','iconos/grandes.webp','../lib/maplibre-gl.mjs','../lib/maplibre-gl-worker.mjs','../lib/maplibre-gl.css',
   ...[500,600,700,800].flatMap(n=>[`../fuentes/figtree-latin-${n}-normal.woff2`,`../fuentes/figtree-latin-ext-${n}-normal.woff2`])];
 /* foto del tema Satélite: se guarda la primera vez que se usa. Sube este número si se rehace */

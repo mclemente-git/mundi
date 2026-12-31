@@ -21,5 +21,6 @@ Faltan las plazas de soberanía sin población (Chafarinas, peñones). Lo que no
 
 - `icono.cjs`: iconos y láminas de la pantalla de inicio. La animación es la de Mundi.
 - `banderas.cjs`: `iconos/banderas.webp` y `iconos/grandes.webp`, en el orden de `BAND` (`app.js`). Comunidades y provincias salen de iso3166-flags; las de las islas, de Wikimedia Commons («Flag of Tenerife.svg», «Flag of Mallorca.svg», «Bandera de Formentera.svg»…), guardadas en la misma carpeta como `ES-TEN.svg`, `ES-MAL.svg`…; La Palma, La Gomera y Gran Canaria, de simbolosdecanarias.proel.net (CC BY-SA, hay que recortarles el marco) y Menorca e Ibiza, de www.fotw.info (metidas en un SVG). Wikimedia corta con 429 si se piden seguidas: de una en una y respetando `Retry-After`.
+- `encajes.py`: `encajes.js`, dónde va cada bandera en su territorio (tema Banderas) para que el escudo no salga cortado, y dónde va el nombre. Se repite si cambian los límites o las banderas; el sitio del dibujo en cada bandera está en `DIBUJO`.
 - `satelite.py`: `fondos/sat/`, con la tierra de los países vecinos tapada.
 - `miniaturas.cjs`: miniaturas de los temas.

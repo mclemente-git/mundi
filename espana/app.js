@@ -6,6 +6,7 @@ import{leerTodo,guardar}from'./almacen.js';
 import*as ML from'../lib/maplibre-gl.mjs';
 import{TEMAS,ORO,e,porEstado,vivo,montar,ponerBanderas,ponerPuntos,prepararTemas,guardarFoto,rascar,listaRasca}from'./temas.js';
 import{sello}from'./sellos.js';
+import ENCAJES from'./encajes.js';
 ML.setWorkerUrl(new URL('../lib/maplibre-gl-worker.mjs',import.meta.url).href);
 
 const $=s=>document.querySelector(s);
@@ -187,6 +188,7 @@ function volverACasa(){
   const c=mapa.getCenter(),lim=(v,a,b)=>Math.max(a,Math.min(b,v)),x=lim(c.lng,-19.5,6),y=lim(c.lat,26.5,45);
   if(Math.abs(x-c.lng)+Math.abs(y-c.lat)>.05)mapa.easeTo({center:[x,y],duration:450});
 }
+const ANCLA=['case',['==',['get','b'],1],'top','center'];
 async function crearMapa(mundo){
   const T=TEMAS[aj.tema];
   prepararTemas(ML,{traza:id=>formas.get(id)?.geometry,origen:origenBandera});
@@ -224,11 +226,11 @@ async function crearMapa(mundo){
         {id:'sel',type:'line',source:'sel',layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],4,1.500,9,2.800],'line-opacity':0}},
         {id:'pq',type:'circle',source:'pq',maxzoom:9.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],3.5,2.600,7,5,9,6.500],'circle-color':T.tierra,'circle-stroke-color':'#28304f','circle-stroke-width':.8}},
         {id:'mares',type:'symbol',source:'mares',maxzoom:8,layout:{'text-field':['get','n'],'text-font':fuente('Medium Italic'),'text-size':['interpolate',['linear'],['zoom'],4,12.500,7,20],'text-letter-spacing':.22,'text-line-height':1.500,'text-max-width':20},paint:{'text-color':'#ffffff','text-opacity':['case',['boolean',['feature-state','b'],false],0,.85]}},
-        {id:'nr',type:'symbol',source:'nr',minzoom:4,filter:['step',['zoom'],['>',['get','t'],.75],5,true],layout:{'text-field':['get','n'],'text-font':fuente('SemiBold'),'text-size':['interpolate',['linear'],['zoom'],4.2,9.500,5.500,12,8,16],'text-max-width':7,'symbol-sort-key':['-',['get','t']],'text-padding':3},paint:{'text-color':'#2c2940','text-halo-color':'#fffffff0','text-halo-width':1.400}},
+        {id:'nr',type:'symbol',source:'nr',minzoom:4,filter:['step',['zoom'],['>',['get','t'],.75],5,true],layout:{'text-anchor':ANCLA,'text-field':['get','n'],'text-font':fuente('SemiBold'),'text-size':['interpolate',['linear'],['zoom'],4.2,9.500,5.500,12,8,16],'text-max-width':7,'symbol-sort-key':['-',['get','t']],'text-padding':3},paint:{'text-color':'#2c2940','text-halo-color':'#fffffff0','text-halo-width':1.400}},
         {id:'c',type:'symbol',source:'c',minzoom:3.500,layout:{'icon-image':['case',['>',['get','cap'],0],'capital','punto'],'icon-size':.5,'icon-allow-overlap':false,'text-field':['get','n'],'text-font':fuente('Medium'),'text-size':['interpolate',['linear'],['zoom'],4,12,10,14.500],'text-variable-anchor':['bottom','top','left','right'],'text-radial-offset':.55,'text-optional':false,'symbol-sort-key':['get','r'],'text-padding':4,'text-max-width':9},paint:{'text-color':'#1c1930','text-halo-color':'#fffffff0','text-halo-width':1.300}},
         {id:'cd',type:'circle',source:'cm',paint:{'circle-radius':['interpolate',['linear'],['zoom'],4,2.600,8,4.500],'circle-stroke-width':1.600,'circle-stroke-color':'#fff','circle-color':'#000'}},
         {id:'cm',type:'symbol',source:'cm',layout:{'icon-image':['concat','pin',['to-string',['get','e']]],'icon-size':['interpolate',['linear'],['zoom'],4,.36,8,.55],'icon-anchor':'bottom','icon-padding':6,'symbol-sort-key':['get','r'],'text-field':['step',['zoom'],'',6.200,['get','n']],'text-font':fuente('SemiBold'),'text-size':12.500,'text-anchor':'bottom','text-offset':[0,-3.100],'text-max-width':14},paint:{'text-color':'#1c1930','text-halo-color':'#fff','text-halo-width':3}},
-        {id:'np',type:'symbol',source:'np',maxzoom:9.5,filter:['step',['zoom'],['>',['get','t'],1.500],4.600,['>',['get','t'],.8],5.400,['>',['get','t'],.4],6,true],layout:{'text-field':['get','n'],'text-font':fuente('Bold'),'text-size':['interpolate',['linear'],['zoom'],4,12.500,6,16,8,20],'text-max-width':7,'symbol-sort-key':['-',['get','t']],'text-padding':2},paint:{'text-opacity':['case',['boolean',['feature-state','b'],false],0,1],'text-color':'#12101f','text-halo-color':'#fffffff5','text-halo-width':1.700}}
+        {id:'np',type:'symbol',source:'np',maxzoom:9.5,filter:['step',['zoom'],['>',['get','t'],1.500],4.600,['>',['get','t'],.8],5.400,['>',['get','t'],.4],6,true],layout:{'text-anchor':ANCLA,'text-field':['get','n'],'text-font':fuente('Bold'),'text-size':['interpolate',['linear'],['zoom'],4,12.500,6,16,8,20],'text-max-width':7,'symbol-sort-key':['-',['get','t']],'text-padding':2},paint:{'text-opacity':['case',['boolean',['feature-state','b'],false],0,1],'text-color':'#12101f','text-halo-color':'#fffffff5','text-halo-width':1.700}}
       ]}});
   mapa.touchZoomRotate.disableRotation();mapa.keyboard.disableRotation();
   mapa.on('error',ev=>console.error(ev.error||ev));
@@ -302,7 +304,7 @@ function colocarHalo(){
 }
 /* de qué lámina y de qué trozo sale la bandera de un lugar: la grande y, si no hay conexión, la pequeña */
 function origenBandera(id){
-  const i=nBand(id);return[['grandes',264,198],['banderas',88,66]].map(([u,w,h])=>({u:`iconos/${u}.webp`,x:i%8*w,y:(i>>3)*h,w,h,p:4/3}));
+  const i=nBand(id),r=ENCAJES[id]?.slice(0,4).map(v=>v/1e7);return[['grandes',264,198],['banderas',88,66]].map(([u,w,h])=>({u:`iconos/${u}.webp`,x:i%8*w,y:(i>>3)*h,w,h,p:4/3,r,fondo:id==='AN-CA'?'#b5121b':''}));
 }
 const AUT=['in',['get','id'],['literal',['CE','ML']]];   // Ceuta y Melilla: no tienen provincia, así que se pintan ellas mismas en todas las vistas
 const colores=T=>T.marcas||[aj.c1,aj.c2,aj.c3];
@@ -341,6 +343,14 @@ function vestir(T){ // líneas y letras del tema
   for(const k in letras){P(k,'text-color',T.texto||letras[k][0]);P(k,'text-halo-color',T.borde||letras[k][1])}
   P('mares','text-color',T.mares||'#ffffff');P('lagos','fill-opacity',T.tipo==='satelite'?['interpolate',['linear'],['zoom'],8,0,9.2,1]:1);
 }
+/* tema Banderas: el nombre de lo visitado baja al pie del escudo para no taparlo */
+let conBandera='';
+function nombrarBanderas(ids){
+  const k=ids.sort().join();if(k===conBandera)return;conBandera=k;const s=new Set(ids);
+  const L=l=>{const q=s.has(l.id)&&ENCAJES[l.id];return q?{...l,x:q[4]/1e7*360-180,y:latDe(180-q[5]/1e7*360),b:1}:l};
+  mapa.getSource('np').setData(puntos(paises.map(L),l=>({t:l.t,b:l.b||0})));
+  mapa.getSource('nr').setData(puntos([...hijos.values()].flat().map(L),l=>({t:l.t,b:l.b||0})));
+}
 let vestido;
 const FNP=['step',['zoom'],['>',['get','t'],1.500],4.600,['>',['get','t'],.8],5.400,['>',['get','t'],.4],6,true];
 function pintar(){
@@ -366,6 +376,7 @@ function pintar(){
   mapa.setLayerZoomRange('br',3,24);
   mapa.setLayoutProperty('nr','visibility',v==='regiones'?'visible':'none');
   mapa.setPaintProperty('mar','background-color',T.mar);mapa.setPaintProperty('lagos','fill-color',T.mar);
+  nombrarBanderas(T.tipo==='banderas'?[...visto].filter(([,s])=>s!==3).map(([i])=>i):[]);
   /* nombres: cada vista lleva los suyos; Ceuta y Melilla salen también con las provincias */
   mapa.setLayoutProperty('np','visibility',v==='ciudades'?'none':'visible');
   mapa.setFilter('np',v==='mundo'?FNP:['step',['zoom'],false,6,['<',['get','t'],.4]]);
