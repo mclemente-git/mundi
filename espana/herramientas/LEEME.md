@@ -15,7 +15,9 @@ Si cambia `lib/` o `fuentes/` por Mundi, hay que subir `PESADOS` también aquí.
    - `municipios.py junta <carpeta> ign.geojson`
    - `mapshaper-xl ign.geojson -simplify weighted interval=140 keep-shapes -clean -o simple.geojson precision=0.000001`
    - `municipios.py encaja simple.geojson <lugares.json que sale del paso 4> <cities500.json> muni.geojson` (escribe también `datos/lugares.json`, con `antes`: ciudad antigua → municipio)
-   - `mapshaper-xl muni.geojson name=m -simplify weighted interval=60 keep-shapes -clean -o datos/municipios.json format=topojson quantization=300000`
+   - `mapshaper-xl muni.geojson name=m -simplify weighted interval=60 keep-shapes -clean -o municipios.json format=topojson quantization=300000`
+   - `node teselas.cjs municipios.json` (necesita geojson-vt y vt-pbf): lo trocea en `datos/municipios-1.bin` y `-2.bin`, para que el mapa solo abra lo que se ve
+   - Los territorios comunes de varios municipios (códigos 53…, como las Bardenas Reales) se incluyen para que no queden huecos; no cuentan como municipios
 
 El id de un municipio es `m` y su código del INE. No se puede quitar ninguno de `antes`: lo que se marcó en una ciudad pasa por ahí a su municipio. Ceuta y Melilla no llevan municipio aparte.
 

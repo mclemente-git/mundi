@@ -1,4 +1,4 @@
-# Municipios: escribe datos/municipios.json (contornos) y la lista de datos/lugares.json. Ver LEEME.md.
+# Municipios: escribe muni.geojson (contornos) y la lista de datos/lugares.json. Ver LEEME.md.
 # Uso, en dos pasos: python3 municipios.py junta <carpeta con las páginas del WFS del IGN> <ign.geojson>
 #   (mapshaper simplifica ign.geojson → simple.geojson) y python3 municipios.py encaja <simple.geojson> <lugares.json con las ciudades de lugares.py> <cities500.json> <muni.geojson>
 # El id de un municipio es su código del INE; lo marcado en una ciudad de las versiones anteriores pasa a su municipio («antes»). No puede desaparecer ninguno.
@@ -46,8 +46,9 @@ for pv,ks in prov.items():
         extra[max(c)[1]].append(q)
     for n,l in extra.items():piezas[n]=set_precision(solo(unary_union([piezas[n],*l])),G)
     print(pv,len(ns),'sobraba',round(sum(q.area for q in falta)*9500,2),'km2; mayor',round(max([q.area for q in falta],default=0)*9500,2));sal.update(piezas)
-# se quitan las comunidades de montes (tierra de varios municipios), Ceuta y Melilla (son una sola cosa con su municipio)
-sal={n:g for n,g in sal.items() if M[n][0]['i']<'51000' and not g.is_empty};ns=sorted(sal,key=lambda n:M[n][0]['i']);tm=STRtree([sal[n] for n in ns])
+# los territorios comunes de varios municipios (53…: Bardenas Reales y otros 80) se quedan, para que no haya huecos en el mapa; Ceuta y Melilla no: son una sola cosa con su municipio
+comun=lambda n:M[n][0]['i']>='53000'
+sal={n:g for n,g in sal.items() if (M[n][0]['i']<'51000' or '53000'<=M[n][0]['i']<'54000') and not g.is_empty};ns=sorted(sal,key=lambda n:M[n][0]['i']);tm=STRtree([sal[n] if not comun(n) else Point(0,0) for n in ns])
 L=json.load(open(sys.argv[3]));reg=[r[0] for r in L['regiones']]
 KM=111.32
 def en(x,y):
@@ -81,10 +82,11 @@ for n in ns:
         if n in sitio:x,y=sitio[n]
         else:h=max(g.geoms,key=lambda a:a.area);c=polylabel(h.simplify(.001).buffer(0),.002);x,y=c.x,c.y
     if not g.buffer(1e-4).contains(Point(x,y)):h=max(g.geoms,key=lambda a:a.area);c=h.representative_point();x,y=c.x,c.y
+    if comun(n):nombre='Territorio común sin nombre' if re.search(r'\d{5}',of) else of.replace(' (E.L.M.)','');q=[nombre];r=7 if g.area*9300>200 else 9
     nombre=nombre[0].upper()+nombre[1:]
     if len(q)>1:dobles.append((p['i'],of,nombre))
     b=g.bounds;otro=' / '.join(x for x in q if S(x)!=S(nombre))
     ciu.append([p['i'],nombre,reg.index(padre[n]),round(x,4),round(y,4),r,cap]+([otro] if otro else []))
 json.dump({'type':'FeatureCollection','features':[{'type':'Feature','properties':{'i':M[n][0]['i']},'geometry':mapping(sal[n])} for n in ns]},open(sys.argv[5],'w'))
 L['ciudades']=ciu;L['antes']=antes;json.dump(L,open(D+'/lugares.json','w'),ensure_ascii=False,separators=(',',':'))
-print(len(ciu),'municipios',len(antes),'ciudades de antes');json.dump(dobles,open('/tmp/dobles.json','w'),ensure_ascii=False)
+print(sum(c[0]<'53000' for c in ciu),'municipios',sum(c[0]>='53000' for c in ciu),'territorios comunes',len(antes),'ciudades de antes');json.dump(dobles,open('/tmp/dobles.json','w'),ensure_ascii=False)
